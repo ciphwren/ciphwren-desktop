@@ -291,17 +291,26 @@ export const fetchCount = handleAction(
   0
 );
 
+// The same error again (e.g. from every sync, every few minutes) isn't added while it's still waiting
+// to be seen: thousands of them would pile up while the window stays open
+function withError(state: List<Error>, error: Error) {
+  if (state.some((x) => (x.name === error.name) && (x.message === error.message))) {
+    return state;
+  }
+  return state.push(error);
+}
+
 export const errorsReducer = handleActions(
   {
-    [actions.performSync.toString()]: (state: List<Error>, action: Action<any>) => {
+    [actions.performSync.toString()]: (state: List<Error>, action: Action<Error>) => {
       if (action.error) {
-        return state.push(action.payload);
+        return withError(state, action.payload);
       }
 
       return state;
     },
     [actions.addError.toString()]: (state: List<Error>, action: Action<Error>) => {
-      return state.push(action.payload);
+      return withError(state, action.payload);
     },
     [actions.popError.toString()]: (state: List<Error>, _action: Action<any>) => {
       return state.pop();
@@ -396,6 +405,15 @@ export const pendingDeletesReducer = handleActions(
     [actions.setPendingDeletes.toString()]: (_state: PendingDeletes, action: Action<PendingDeletes>) => action.payload,
   },
   { what: "note", items: [] } as PendingDeletes
+);
+
+// (not saved: the next sync finds out again)
+export const writesRefusedReducer = handleActions(
+  {
+    [actions.setWritesRefused.toString()]: (_state: string | null, action: Action<string | null>) => action.payload,
+    [actions.logout.toString()]: (_state: string | null, _action: Action<unknown>) => null,
+  },
+  null as string | null
 );
 
 // FIXME Move all the below (potentially the fetchCount ones too) to their own file

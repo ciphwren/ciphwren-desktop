@@ -6,11 +6,21 @@ import * as Etebase from "etebase";
 import { store, asyncDispatch } from "../store";
 
 import { credentialsSelector } from "../credentials";
-import { setSyncCollection, unsetSyncCollection, setSyncGeneral, setCacheCollection, unsetCacheCollection, setPendingCollection, unsetPendingCollection, setCacheItem, setCacheItemMulti, setSyncItemMulti, unsetSyncItem, addError, performSync, pushMessage, setSyncStatus } from "../store/actions";
+import { setSyncCollection, unsetSyncCollection, setSyncGeneral, setCacheCollection, unsetCacheCollection, setPendingCollection, unsetPendingCollection, setCacheItem, setCacheItemMulti, setSyncItemMulti, unsetSyncItem, addError, performSync, pushMessage, setSyncStatus, setWritesRefused } from "../store/actions";
 import { CachedCollection, CachedItem } from "../store/reducers";
 import * as C from "../constants";
 import { arrayToChunkIterator } from "../helpers";
 import { logger } from "../logging";
+
+// Shown (once) when the server doesn't take this device's changes, e.g. when the account's
+// subscription ended and the account is read only: the changes stay on the device, waiting
+export class ChangesRefusedError extends Error {
+  constructor(message: string) {
+    super(message);
+    Object.setPrototypeOf(this, ChangesRefusedError.prototype);
+    this.name = "ChangesRefusedError";
+  }
+}
 
 const cachedSyncManager = new Map<string, SyncManager>();
 export class SyncManager {
@@ -36,6 +46,9 @@ export class SyncManager {
   protected isSyncing: boolean;
   // Set when a sync was requested (or became needed) while another one was running
   protected resyncNeeded = false;
+  // The error last shown from a sync ("name: message"), which later syncs don't show again until
+  // one works (otherwise it would be shown again after every sync, every few minutes)
+  private shownError?: string;
 
   private async fetchCollection(col: Etebase.Collection) {
     const storeState = store.getState();
@@ -336,8 +349,10 @@ export class SyncManager {
     await this.markCollectionPushed(colMgr, remote, uploadedFrom);
   }
 
+  // Returns the error when the server refused a change (which then stays, waiting)
   private async pushCollections(etebase: Etebase.Account) {
     const storeState = store.getState();
+    let refused: Etebase.PermissionDeniedError | undefined;
     const colMgr = etebase.getCollectionManager();
 
     for (const [colUid, pending] of storeState.sync.pendingCollections.entries()) {
@@ -368,20 +383,30 @@ export class SyncManager {
             // Changed on the server yet again, try again with the next sync
             this.resyncNeeded = true;
           }
-        } else if ((e instanceof Etebase.PermissionDeniedError) && !pending.isNew) {
-          await this.revertCollection(colMgr, colUid, await this.fetchRemoteCollection(colMgr, colUid));
-          store.dispatch(pushMessage({ message: `You are not allowed to change "${col.getMeta().name}", so your changes to it were discarded.`, severity: "error" }));
+        } else if (e instanceof Etebase.PermissionDeniedError) {
+          // A collection that became read only (or was removed) goes back to what the server has.
+          // Otherwise the server doesn't take changes from this account at all (e.g. its subscription
+          // ended), and the change waits.
+          const remote = (pending.isNew) ? undefined : await this.fetchRemoteCollection(colMgr, colUid);
+          if (!pending.isNew && (!remote || (remote.accessLevel === Etebase.CollectionAccessLevel.ReadOnly))) {
+            await this.revertCollection(colMgr, colUid, remote);
+            store.dispatch(pushMessage({ message: `You are not allowed to change "${col.getMeta().name}", so your changes to it were discarded.`, severity: "error" }));
+          } else {
+            refused = e;
+          }
         } else {
           throw e;
         }
       }
     }
+    return refused;
   }
 
+  // Returns the error when the server refused changes (which then stay, waiting)
   private async pushAll() {
     const etebase = (await credentialsSelector(store.getState()))!;
     // Notebooks go first, notes can't be pushed to a notebook the server doesn't know yet
-    await this.pushCollections(etebase);
+    let refused = await this.pushCollections(etebase);
 
     const storeState = store.getState();
     const cacheCollections = storeState.allCache.collections;
@@ -415,33 +440,56 @@ export class SyncManager {
         const items = entries.map(({ cacheItem }) => itemMgr.cacheLoad(cacheItem.cache));
 
         try {
-          // A transaction (unlike a batch) fails if any of the items was changed on the server
-          await itemMgr.transaction(items);
-          for (let i = 0 ; i < items.length ; i++) {
-            await this.markPushed(col, itemMgr, items[i], entries[i].cacheItem);
-          }
+          await this.pushItems(col, itemMgr, items, entries);
         } catch (e) {
-          if (!(e instanceof Etebase.ConflictError)) {
+          if (!(e instanceof Etebase.PermissionDeniedError)) {
             throw e;
           }
-
-          // Push one by one to find out which items are conflicting
-          for (let i = 0 ; i < items.length ; i++) {
-            try {
-              await itemMgr.transaction([items[i]]);
-              await this.markPushed(col, itemMgr, items[i], entries[i].cacheItem);
-            } catch (e) {
-              if (!(e instanceof Etebase.ConflictError)) {
-                throw e;
-              }
-              await this.resolveConflict(col, itemMgr, entries[i].itemUid);
-            }
-          }
+          // The rest of the collection waits too; the other collections are still pushed, and
+          // everything is still fetched
+          refused = e;
+          break;
         }
       }
     }
 
-    return true;
+    return refused;
+  }
+
+  private async pushItems(col: Etebase.Collection, itemMgr: Etebase.ItemManager, items: Etebase.Item[], entries: { itemUid: string, cacheItem: CachedItem }[]) {
+    try {
+      // A transaction (unlike a batch) fails if any of the items was changed on the server
+      await itemMgr.transaction(items);
+      for (let i = 0 ; i < items.length ; i++) {
+        await this.markPushed(col, itemMgr, items[i], entries[i].cacheItem);
+      }
+    } catch (e) {
+      if (!(e instanceof Etebase.ConflictError)) {
+        throw e;
+      }
+
+      // Push one by one to find out which items are conflicting
+      for (let i = 0 ; i < items.length ; i++) {
+        try {
+          await itemMgr.transaction([items[i]]);
+          await this.markPushed(col, itemMgr, items[i], entries[i].cacheItem);
+        } catch (e) {
+          if (!(e instanceof Etebase.ConflictError)) {
+            throw e;
+          }
+          await this.resolveConflict(col, itemMgr, entries[i].itemUid);
+        }
+      }
+    }
+  }
+
+  // Shows an error from a sync, unless it's the one shown last
+  private showError(e: Error) {
+    const key = `${e.name}: ${e.message}`;
+    if (key !== this.shownError) {
+      this.shownError = key;
+      store.dispatch(addError(e));
+    }
   }
 
   public async sync(alwaysThrowErrors = false) {
@@ -453,9 +501,18 @@ export class SyncManager {
 
     try {
       store.dispatch(setSyncStatus("Pushing changes"));
-      await this.pushAll();
+      const refused = await this.pushAll();
       store.dispatch(setSyncStatus("Pulling changes"));
       const stoken = await this.fetchAllCollections();
+      const reason = (refused) ? (refused.message || "Permission denied") : null;
+      if (store.getState().writesRefused !== reason) {
+        store.dispatch(setWritesRefused(reason));
+      }
+      if (reason) {
+        this.showError(new ChangesRefusedError(reason));
+      } else {
+        this.shownError = undefined;
+      }
       return stoken;
     } catch (e) {
       if (alwaysThrowErrors) {
@@ -465,11 +522,8 @@ export class SyncManager {
       if (e instanceof Etebase.NetworkError || e instanceof Etebase.TemporaryServerError) {
         // Ignore network errors
         return null;
-      } else if (e instanceof Etebase.PermissionDeniedError) {
-        store.dispatch(addError(e));
-        return null;
-      } else if (e instanceof Etebase.HttpError) {
-        store.dispatch(addError(e));
+      } else if (e instanceof Etebase.PermissionDeniedError || e instanceof Etebase.HttpError) {
+        this.showError(e);
         return null;
       }
       throw e;

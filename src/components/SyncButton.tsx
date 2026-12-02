@@ -52,14 +52,25 @@ export function syncPausedOn(screen: string | undefined) {
   return !screen || ["AccountWizard", "Login", "Signup"].includes(screen);
 }
 
-// The sync button, which says when there are changes that weren't uploaded yet
+// The sync button, which says when there are changes that weren't uploaded yet, and when the server
+// doesn't take them (e.g. the account's subscription ended)
 export default function SyncButton(props: { onPress: () => void }) {
   const pendingCount = usePendingCount();
   const isSyncing = useSelector((state: StoreState) => state.syncCount) > 0;
+  const writesRefused = useSelector((state: StoreState) => state.writesRefused);
+  let icon = "sync";
+  let title = "Sync";
+  if (writesRefused) {
+    icon = "cloud-alert-outline";
+    title = `Sync (the server doesn't accept changes: ${writesRefused})`;
+  } else if (pendingCount > 0) {
+    icon = "cloud-upload-outline";
+    title = `Sync (${pendingCount} not uploaded yet)`;
+  }
   return (
     <AppbarButton
-      icon={(pendingCount > 0) ? "cloud-upload-outline" : "sync"}
-      title={(pendingCount > 0) ? `Sync (${pendingCount} not uploaded yet)` : "Sync"}
+      icon={icon}
+      title={title}
       disabled={isSyncing}
       onPress={props.onPress}
     />

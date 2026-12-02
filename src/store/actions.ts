@@ -269,7 +269,7 @@ export const popError = createAction(
 
 export const clearErrors = createAction(
   "CLEAR_ERRORS",
-  (_etebase: Etebase.Account) => {
+  () => {
     return true;
   }
 );
@@ -294,6 +294,15 @@ export const setPendingDeletes = createAction(
   "SET_PENDING_DELETES",
   (pending: PendingDeletes) => {
     return pending;
+  }
+);
+
+// Why the server doesn't take this device's changes at the moment (e.g. the account's subscription
+// ended), or null when it does
+export const setWritesRefused = createAction(
+  "SET_WRITES_REFUSED",
+  (reason: string | null) => {
+    return reason;
   }
 );
 

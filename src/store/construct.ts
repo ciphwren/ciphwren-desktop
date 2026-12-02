@@ -17,7 +17,7 @@ import {
   fetchCount, syncCount, credentials, settingsReducer, syncStatusReducer, lastSyncReducer, connectionReducer, errorsReducer,
   CredentialsData, SyncCollectionsData, SyncGeneralData, ConnectionInfo,
   collections, items, syncCollections, syncItems, syncGeneral, pendingCollections, CachedCollectionsData, CachedItemsData, SyncItemsData, PendingCollectionsData, messagesReducer, Message,
-  pendingDeletesReducer, PendingDeletes,
+  pendingDeletesReducer, PendingDeletes, writesRefusedReducer,
 } from "./reducers";
 
 export interface StoreState {
@@ -49,6 +49,8 @@ export interface StoreState {
   messages: List<Message>;
   // The notes or bookmarks deleted a moment ago, which the message with Undo is shown for
   pendingDeletes: PendingDeletes;
+  // Why the server doesn't take this device's changes at the moment, or null (see SyncManager)
+  writesRefused: string | null;
 }
 
 const settingsMigrations = {
@@ -201,6 +203,7 @@ const reducers = combineReducers<any>({
   errors: errorsReducer,
   messages: messagesReducer,
   pendingDeletes: pendingDeletesReducer,
+  writesRefused: writesRefusedReducer,
 });
 
 // The notes part of the app sees only the notebooks, so "cache" is a view of the notebooks in the
