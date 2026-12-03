@@ -24,8 +24,9 @@ jobs:
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          # The same as the release build
-          node-version: 22
+          # The same as the release build. Node.js 24 has npm 11, which Dependabot writes the
+          # lockfile with (npm 10 reads optional peers differently and rejects it)
+          node-version: 24
           cache: npm
 
       - run: npm ci --no-audit --no-fund
@@ -66,7 +67,7 @@ jobs:
 
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
-          node-version: 22
+          node-version: 24
           cache: npm
           cache-dependency-path: |
             package-lock.json
