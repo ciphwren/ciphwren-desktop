@@ -17,9 +17,9 @@
     "@expo/vector-icons": "^15.0.2",
     "@react-native-async-storage/async-storage": "^2.1.0",
     "@react-native-community/netinfo": "^12.0.0",
-    "@react-navigation/drawer": "^7.14.4",
+    "@react-navigation/drawer": "^7.14.5",
     "@react-navigation/native": "^7.0.0",
-    "@react-navigation/stack": "^7.12.1",
+    "@react-navigation/stack": "^7.12.2",
     "color": "^5.0.3",
     "date-fns": "^4.0.0",
     "etebase": "https://github.com/nikossvnk/etebase-js/releases/download/v0.44.3/etebase-0.44.3.tgz",
@@ -32,7 +32,7 @@
     "fflate": "^0.8.3",
     "highlight-words-core": "^2.0.0",
     "ical.js": "^2.2.1",
-    "immutable": "^5.1.10",
+    "immutable": "^5.2.1",
     "localforage": "^1.10.0",
     "minisearch": "^7.0.0",
     "moment": "^2.30.1",
@@ -44,7 +44,7 @@
     "react-native-get-random-values": "^2.1.0",
     "react-native-keyboard-aware-scroll-view": "^0.9.5",
     "react-native-markdown-display": "^7.0.0",
-    "react-native-paper": "^5.15.4",
+    "react-native-paper": "^5.15.5",
     "react-native-reanimated": "4.7.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-screens": "~4.30.1",
@@ -79,7 +79,7 @@
     "eslint-plugin-react": "^7.37.5",
     "globals": "^17.14.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "^8.72.2"
+    "typescript-eslint": "^8.74.0"
   },
   "overrides": {
     "react-native-markdown-display": {
