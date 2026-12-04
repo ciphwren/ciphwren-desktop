@@ -78,7 +78,7 @@ jobs:
       - name: Start an Etebase test server
         run: |
           docker build -t etebase-test-server -f docker/test-server/Dockerfile --build-arg CIPHWREN_VERSION=master \
-            https://github.com/nikossvnk/ciphwren-server.git#master
+            https://github.com/ciphwren/ciphwren-server.git#master
           docker run -d --name etebase-test -p 127.0.0.1:3735:3735 -e ETEBASE_INTERNAL_API_SECRET=e2e-internal-secret-of-the-test-server etebase-test-server
 
       - run: npm ci --no-audit --no-fund

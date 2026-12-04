@@ -42,7 +42,7 @@
     },
     "etebase": {
       "licenses": "BSD-3-Clause",
-      "repository": "https://github.com/nikossvnk/etebase-js",
+      "repository": "https://github.com/ciphwren/etebase-js",
       "publisher": "Tom Hacohen"
     },
     "expo": {
@@ -124,7 +124,7 @@
     },
     "react-native-etebase": {
       "licenses": "LGPL-3.0-only",
-      "repository": "https://github.com/nikossvnk/etebase-js",
+      "repository": "https://github.com/ciphwren/etebase-js",
       "publisher": "Tom Hacohen"
     },
     "react-native-gesture-handler": {

@@ -14,7 +14,7 @@ Needs Python 3, which most Linux systems have, and a browser (Chromium, Chrome, 
 Firefox). Nothing is built on your computer: a release is the built app (about 2.5 MB).
 
 ```
-curl -fsSL https://raw.githubusercontent.com/nikossvnk/ciphwren-desktop/main/desktop/get.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ciphwren/ciphwren-desktop/main/desktop/get.sh | sh
 ```
 
 It downloads the latest release from the repository's GitHub releases, checks its checksum, and
@@ -45,7 +45,7 @@ when that version is installed already).
 
 The checksum is only checked against the one in the same release, so it finds broken downloads,
 not a changed release. That a release was built from this repository by its release workflow can be
-checked with GitHub's attestation: `gh attestation verify ciphwren-desktop-VERSION.tar.gz --repo nikossvnk/ciphwren-desktop`.
+checked with GitHub's attestation: `gh attestation verify ciphwren-desktop-VERSION.tar.gz --repo ciphwren/ciphwren-desktop`.
 
 ## What's installed
 

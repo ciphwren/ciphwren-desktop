@@ -14,7 +14,7 @@ They change the data of the test account, so never point them at a real server o
    (`read-only.js` uses it to make an account read only):
 
    ```
-   docker build -t etebase-test-server -f docker/test-server/Dockerfile https://github.com/nikossvnk/ciphwren-server.git
+   docker build -t etebase-test-server -f docker/test-server/Dockerfile https://github.com/ciphwren/ciphwren-server.git
    docker run -d --name etebase-test -p 127.0.0.1:3735:3735 -e ETEBASE_INTERNAL_API_SECRET=e2e-internal-secret-of-the-test-server etebase-test-server
    ```
 

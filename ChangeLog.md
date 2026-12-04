@@ -2,6 +2,7 @@
 *NOTE:* may be removed in the future in favor of the fastlane changelog.
 
 ## Unreleased
+* The source code link points at the new home of the project, github.com/ciphwren/ciphwren-desktop
 * Keyboard shortcuts for the formatting bar in the note editor (Ctrl+B bold, Ctrl+I italic, …), and "`" puts the selected text in code
 * Text pasted with its formatting (from a web page or a document) is put in the note as Markdown
 * A right click on a note in the notes column pins or unpins it

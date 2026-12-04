@@ -10,7 +10,7 @@
 <p align="center">
   <a href="#installing-it"><strong>Install on Linux</strong></a>
   &nbsp;·&nbsp;
-  <a href="https://nikossvnk.github.io/ciphwren-desktop/">Website</a>
+  <a href="https://ciphwren.github.io/ciphwren-desktop/">Website</a>
   &nbsp;·&nbsp;
   <a href="#whats-in-it">What's in it</a>
   &nbsp;·&nbsp;
@@ -47,7 +47,7 @@ Select an image to view it at full size.
 On Linux, with Python 3 and a browser (Chromium, Chrome, Brave, Edge or Firefox):
 
 ```
-curl -fsSL https://raw.githubusercontent.com/nikossvnk/ciphwren-desktop/main/desktop/get.sh | sh
+curl -fsSL https://raw.githubusercontent.com/ciphwren/ciphwren-desktop/main/desktop/get.sh | sh
 ```
 
 It downloads the latest release (the built app, about 2.5 MB) from this repository's GitHub
@@ -67,7 +67,7 @@ this computer. Then log in with your server's URL (under "Advanced settings"), e
 
 More options (port, browser) and how releases are made are in `desktop/README.md`.
 
-The [project page](https://nikossvnk.github.io/ciphwren-desktop/) has the same instructions with screenshots.
+The [project page](https://ciphwren.github.io/ciphwren-desktop/) has the same instructions with screenshots.
 
 ## What's in it
 
