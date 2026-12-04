@@ -1,6 +1,6 @@
 # Builds a release of Ciphwren Desktop for each tag (v1.2.0, …) and puts it on the tag's GitHub
 # release: ciphwren-desktop-VERSION.tar.gz, its checksum, and an attestation that it was built here
-# from that commit (gh attestation verify ciphwren-desktop-VERSION.tar.gz --repo nikossvnk/ciphwren-desktop).
+# from that commit (gh attestation verify ciphwren-desktop-VERSION.tar.gz --repo ciphwren/ciphwren-desktop).
 name: Release
 
 on:
@@ -35,4 +35,4 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" dist/*.tar.gz dist/*.tar.gz.sha256 --verify-tag \
             --title "Ciphwren Desktop ${GITHUB_REF_NAME#v}" \
-            --notes "To install it, or to update it: \`curl -fsSL https://raw.githubusercontent.com/nikossvnk/ciphwren-desktop/main/desktop/get.sh | sh\` (Linux, needs Python 3). Or download the .tar.gz and unpack it: ./ciphwren-desktop runs it without installing, ./install.sh installs it."
+            --notes "To install it, or to update it: \`curl -fsSL https://raw.githubusercontent.com/ciphwren/ciphwren-desktop/main/desktop/get.sh | sh\` (Linux, needs Python 3). Or download the .tar.gz and unpack it: ./ciphwren-desktop runs it without installing, ./install.sh installs it."

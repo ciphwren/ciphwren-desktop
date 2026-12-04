@@ -25,7 +25,7 @@ NAME="ciphwren-desktop-$VERSION"
 DIST="$ROOT/dist"
 STAGE="$DIST/$NAME"
 COMMIT="$(git rev-parse HEAD)"
-SOURCE="https://github.com/nikossvnk/ciphwren-desktop/tree/$COMMIT"
+SOURCE="https://github.com/ciphwren/ciphwren-desktop/tree/$COMMIT"
 
 echo "Building $NAME (at $(git log -1 --format='%h %s'))"
 rm -rf "$STAGE" "$DIST/$NAME.tar.gz" "$DIST/$NAME.tar.gz.sha256"

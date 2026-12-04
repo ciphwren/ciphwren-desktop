@@ -2,7 +2,7 @@
 # Downloads a release of Ciphwren Desktop (the latest one), checks its checksum, and installs it, or
 # updates the installed one. Nothing is built, it needs Python 3, curl and tar (systemd is optional).
 #
-#   curl -fsSL https://raw.githubusercontent.com/nikossvnk/ciphwren-desktop/main/desktop/get.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/ciphwren/ciphwren-desktop/main/desktop/get.sh | sh
 #   curl -fsSL .../get.sh | VERSION=1.2.0 sh     # a given version
 #   curl -fsSL .../get.sh | FORCE=1 sh           # install it again even when it's that version already
 #
@@ -14,7 +14,7 @@ set -eu
 # All in a function that's only called at the end, so that nothing runs if the download of this
 # script breaks off
 main() {
-    releases="${RELEASES:-https://github.com/nikossvnk/ciphwren-desktop/releases}"
+    releases="${RELEASES:-https://github.com/ciphwren/ciphwren-desktop/releases}"
     installed_file="${XDG_DATA_HOME:-$HOME/.local/share}/ciphwren-desktop/VERSION"
     # (where it was installed before the app was renamed, and before 0.1.11)
     for old_name in etesync-desktop etesync-aio-web; do
