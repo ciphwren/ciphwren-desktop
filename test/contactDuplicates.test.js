@@ -163,13 +163,13 @@ test("a merge keeps every phone and email of all contacts, without repeats, in t
   const before = Date.now();
   const result = mergeContacts([older, newer], {});
   const kept = ContactType.parse(result.kept.vcard);
-  assert.deepEqual({ colUid: result.kept.colUid, itemUid: result.kept.itemUid }, { colUid: "book", itemUid: "item-b" });
+  assert.deepEqual({ collectionUid: result.kept.collectionUid, itemUid: result.kept.itemUid }, { collectionUid: "book", itemUid: "item-b" });
   assert.equal(kept.uid, "b");
   assert.deepEqual(valuesOf(kept, "tel"), ["2101111111", "+30 697 1234567"]);
   // (the type of a repeated value is that of the first)
   assert.equal(kept.comp.getFirstProperty("tel").getParameter("type"), "cell");
   assert.deepEqual(valuesOf(kept, "email"), ["MARIA@example.com"]);
-  assert.deepEqual(result.deleted, [{ colUid: "book", itemUid: "item-a" }]);
+  assert.deepEqual(result.deleted, [{ collectionUid: "book", itemUid: "item-a" }]);
   // (changed now)
   const rev = kept.lastModified.toJSDate().getTime();
   assert.ok(rev >= before - 1000 && rev <= Date.now() + 1000, String(kept.lastModified));
@@ -255,7 +255,7 @@ test("a contact left out of the merge stays as it is", () => {
   const result = mergeContacts([a, b, c], { leftOut: ["book/item-c"], kept: "book/item-c" });
   const kept = ContactType.parse(result.kept.vcard);
   assert.equal(result.kept.itemUid, "item-b");
-  assert.deepEqual(result.deleted, [{ colUid: "book", itemUid: "item-a" }]);
+  assert.deepEqual(result.deleted, [{ collectionUid: "book", itemUid: "item-a" }]);
   assert.deepEqual(valuesOf(kept, "tel"), ["+30 697 1234567", "+30 210 1111111"]);
   assert.deepEqual(valuesOf(kept, "x-own"), []);
   assert.deepEqual(mergePicks([a, b, c], { leftOut: ["book/item-c"] }), []);
@@ -273,31 +273,62 @@ test("the merged contact is saved in the chosen writable address book, by defaul
   const a = inBook("home", stored("a", "Anna", "20200101T000000Z", "TEL:+30 210 1111111"));
   const b = inBook("work", stored("b", "Anna", "20240101T000000Z", "TEL:+30 697 1234567"));
   let result = mergeContacts([a, b], {});
-  assert.deepEqual([result.kept.colUid, result.kept.itemUid, result.kept.book], ["work", "item-b", "work"]);
-  assert.deepEqual(result.deleted, [{ colUid: "home", itemUid: "item-a" }]);
+  assert.deepEqual([result.kept.collectionUid, result.kept.itemUid, result.kept.book], ["work", "item-b", "work"]);
+  assert.deepEqual(result.deleted, [{ collectionUid: "home", itemUid: "item-a" }]);
 
   result = mergeContacts([a, b], { book: "home" });
   // (still the kept contact's item, which is moved there)
-  assert.deepEqual([result.kept.colUid, result.kept.itemUid, result.kept.book], ["work", "item-b", "home"]);
+  assert.deepEqual([result.kept.collectionUid, result.kept.itemUid, result.kept.book], ["work", "item-b", "home"]);
   assert.equal(ContactType.parse(result.kept.vcard).uid, "b");
-  assert.deepEqual(result.deleted, [{ colUid: "home", itemUid: "item-a" }]);
+  assert.deepEqual(result.deleted, [{ collectionUid: "home", itemUid: "item-a" }]);
 
   // A read-only book isn't one to save in
   assert.equal(mergeContacts([a, b], { book: "shared", readOnly: ["shared"] }).kept.book, "work");
   assert.equal(mergeProblem([a, b], {}), undefined);
 });
 
-test("a contact in a read-only address book is always the one that stays, as it is, and the others are deleted", () => {
-  const a = inBook("shared", stored("a", "Anna", "20200101T000000Z", "TEL:+30 210 1111111"));
-  const b = inBook("home", stored("b", "Anna", "20240101T000000Z", "TEL:+30 697 1234567", "NOTE:x"));
+test("a contact in a read-only address book is always the one that stays, as it is, merged with others that have nothing it doesn't", () => {
+  const a = inBook("shared", stored("a", "Anna Ro", "20200101T000000Z", "N:Ro;Anna;;;", "TEL;TYPE=cell:+30 210 1111111",
+    "item1.EMAIL:anna@example.com", "item1.X-ABLABEL:Private", "CATEGORIES:Family,Work", "NOTE:Met at work", "X-OWN:1", "BDAY:19800502"));
+  // (the same values written otherwise, fewer of them, another UID and REV, a label going with a repeated email)
+  const b = inBook("home", stored("b", "Anna Ro", "20240101T000000Z", "TEL:2101111111", "item2.EMAIL:ANNA@example.com",
+    "item2.X-ABLABEL:Old", "CATEGORIES:family", "NOTE:Met at work", "X-OWN:1"));
   const choices = { kept: "home/item-b", book: "home", readOnly: ["shared"], picks: { note: "home/item-b" } };
   assert.equal(keptContact([a, b], choices), a);
+  assert.equal(mergeProblem([a, b], choices), undefined);
   const result = mergeContacts([a, b], choices);
-  assert.deepEqual(result.kept, { colUid: "shared", itemUid: "item-a", book: "shared" });
-  assert.deepEqual(result.deleted, [{ colUid: "home", itemUid: "item-b" }]);
+  assert.deepEqual(result.kept, { collectionUid: "shared", itemUid: "item-a", book: "shared" });
+  assert.deepEqual(result.deleted, [{ collectionUid: "home", itemUid: "item-b" }]);
   // (nothing to pick: nothing is written to it)
   assert.deepEqual(mergePicks([a, b], choices), []);
-  assert.equal(mergeProblem([a, b], choices), undefined);
+});
+
+test("a contact in a read-only address book isn't merged with others that have something it doesn't; without it the others are", () => {
+  const a = inBook("shared", stored("a", "Anna Ro", "20200101T000000Z", "TEL:+30 210 1111111", "NOTE:Met at work", "X-OWN:1", "BDAY:19800502"));
+  const other = (uid, ...lines) => inBook("home", stored(uid, "Anna Ro", "20240101T000000Z", ...lines));
+  const choices = { readOnly: ["shared"] };
+  const adds = {
+    "a phone number": other("b", "TEL:+30 697 1234567"),
+    "an email": other("b", "EMAIL:anna@example.com"),
+    "another birthday": other("b", "BDAY:19800501"),
+    "a structured name": other("b", "N:Ro;Anna;;;"),
+    "another note": other("b", "NOTE:Likes tea"),
+    "a property the app doesn't know": other("b", "X-OTHER:1"),
+    "another value of one": other("b", "X-OWN:2"),
+    "a category": other("b", "CATEGORIES:Family"),
+    "a photo": other("b", "PHOTO:https://example.com/anna.jpg"),
+  };
+  for (const [what, b] of Object.entries(adds)) {
+    const problem = mergeProblem([a, b], choices);
+    assert.match(problem ?? "", /Anna Ro is in a read-only address book.*would be lost.*leave it out/, what);
+  }
+  const c = other("c", "TEL:+30 699 0000000");
+  const all = [a, adds["a phone number"], c];
+  assert.match(mergeProblem(all, choices), /would be lost/);
+  const without = { ...choices, leftOut: ["shared/item-a"] };
+  assert.equal(mergeProblem(all, without), undefined);
+  const kept = ContactType.parse(mergeContacts(all, without).kept.vcard);
+  assert.deepEqual(valuesOf(kept, "tel").sort(), ["+30 697 1234567", "+30 699 0000000"]);
 });
 
 test("two contacts in read-only address books can't both be merged", () => {
@@ -322,7 +353,7 @@ test("contact groups that listed a deleted contact list the kept one instead, on
   const other = group("g4", "home", "x");
   const before = Date.now();
   const result = mergeContacts([a, b, c], { readOnly: ["shared"] }, [both, one, shared, other]);
-  assert.deepEqual(result.groups.map((x) => [x.colUid, x.itemUid]), [["home", "item-g1"], ["work", "item-g2"]]);
+  assert.deepEqual(result.groups.map((x) => [x.collectionUid, x.itemUid]), [["home", "item-g1"], ["work", "item-g2"]]);
   const [g1, g2] = result.groups.map((x) => ContactType.parse(x.vcard));
   assert.deepEqual(valuesOf(g1, "member"), ["urn:uuid:b", "urn:uuid:x"]);
   assert.deepEqual(valuesOf(g2, "member"), ["urn:uuid:b"]);
@@ -353,14 +384,21 @@ test("while a merge waits, the merged-away contacts are gone and the one that st
   assert.equal(mergedView([a, b], undefined).length, 2);
 });
 
-test("while a merge waits, the one that stays is shown in the chosen address book, and a read-only one as it is", () => {
+test("while a merge waits, the one that stays is shown in the chosen address book (as the item it'll be there), and a read-only one as it is", () => {
   const a = inBook("home", stored("a", "Anna", "20200101T000000Z", "TEL:+30 210 1111111"));
   const b = inBook("work", stored("b", "Anna", "20240101T000000Z", "TEL:+30 697 1234567"));
-  let shown = mergedView([a, b], mergeContacts([a, b], { book: "home" }));
-  assert.deepEqual(shown.map((x) => [x.uid, x.collectionUid]), [["b", "home"]]);
+  const merge = mergeContacts([a, b], { book: "home" });
+  // (the new item it's moved to, made while the merge waits)
+  merge.kept.moved = { itemUid: "item-b2", cache: "" };
+  let shown = mergedView([a, b], merge);
+  assert.deepEqual(shown.map((x) => [x.uid, x.collectionUid, x.itemUid]), [["b", "home", "item-b2"]]);
   assert.deepEqual(valuesOf(shown[0], "tel"), ["+30 697 1234567", "+30 210 1111111"]);
+  // Once written (the new item there, the others gone), it looks the same
+  const written = inBook("home", ContactType.parse(merge.kept.vcard));
+  written.itemUid = "item-b2";
+  assert.deepEqual(mergedView([written], merge), [written]);
 
-  const ro = inBook("shared", stored("r", "Anna", "20100101T000000Z", "TEL:+30 699 0000000"));
+  const ro = inBook("shared", stored("r", "Anna", "20100101T000000Z", "TEL:+30 697 1234567"));
   shown = mergedView([ro, b], mergeContacts([ro, b], { readOnly: ["shared"] }));
   assert.deepEqual(shown, [ro]);
 });

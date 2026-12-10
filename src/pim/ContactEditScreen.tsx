@@ -29,6 +29,7 @@ import { deletePimItem, savePimItem, usePimCollections, usePimItems } from "./da
 import { applyContactRows, ContactRow, contactRows, RowProperty, rowTypes } from "./contactRows";
 import { AccentButton, CollectionPicker, Field, FieldInput, OptionPicker, pimStyles } from "./widgets";
 import { contactName } from "./ContactsScreen";
+import { useMergedContacts, writePendingMerge } from "../pendingDeletes";
 
 interface PropsType {
   route: RouteProp<RootStackParamList, "ContactEdit">;
@@ -159,7 +160,9 @@ export default function ContactEditScreen(props: PropsType) {
   const etebase = useCredentials()!;
   const syncGate = useSyncGate();
   const books = usePimCollections(C.contactsType);
-  const contacts = usePimItems(etebase, C.contactsType, ContactType.parse);
+  // (a merge waiting for its Undo is written before the contact is saved or deleted, so it's edited as
+  // it'll be)
+  const contacts = useMergedContacts(usePimItems(etebase, C.contactsType, ContactType.parse));
   const found = (itemUid) ? contacts?.find((x) => (x.itemUid === itemUid) && (x.collectionUid === colUid)) : undefined;
 
   const [loaded, setLoaded] = React.useState(false);
@@ -258,6 +261,7 @@ export default function ContactEditScreen(props: PropsType) {
     }
 
     try {
+      await writePendingMerge(etebase);
       await savePimItem(etebase, book, contact);
       dispatch(pushMessage({ message: (existing) ? "Contact saved" : "Contact created", severity: "success" }) as any);
       goUp(navigation, props.route);
@@ -268,6 +272,7 @@ export default function ContactEditScreen(props: PropsType) {
 
   async function remove() {
     setDeleteShown(false);
+    await writePendingMerge(etebase);
     await deletePimItem(etebase, existing!);
     dispatch(pushMessage({ message: "Contact deleted", severity: "success" }) as any);
     navigation.navigate("Contacts");

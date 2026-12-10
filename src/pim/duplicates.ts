@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2019 EteSync Authors
+// SPDX-FileCopyrightText: © 2026 Ciphwren Desktop Authors
 // SPDX-License-Identifier: GPL-3.0-only
 
 // Possible duplicates: contact items that may be the same person, found by what they share, and
@@ -114,10 +114,12 @@ export function findDuplicates(contacts: ContactType[], dismissed: string[][] = 
 }
 
 // The contacts of imported ones that share a phone number or email with one already there (and so
-// may be there already). Contact groups don't count, on either side.
+// may be there already); the same name alone doesn't count. Contact groups don't count, on either
+// side.
 export function possiblyThere(imported: ContactType[], existing: ContactType[]): ContactType[] {
-  const keys = new Set(existing.filter((x) => !x.group).flatMap((x) => matchKeys(x).map((m) => `${m.kind}:${m.key}`)));
-  return imported.filter((x) => !x.group && matchKeys(x).some((m) => keys.has(`${m.kind}:${m.key}`)));
+  const strongKeys = (contact: ContactType) => matchKeys(contact).filter((m) => !weak(m.kind)).map((m) => `${m.kind}:${m.key}`);
+  const keys = new Set(existing.filter((x) => !x.group).flatMap(strongKeys));
+  return imported.filter((x) => !x.group && strongKeys(x).some((key) => keys.has(key)));
 }
 
 // Merging
@@ -156,21 +158,25 @@ export interface MergeChoices {
   // The address book the merged contact is saved in (a writable one; by default the kept contact's)
   book?: string;
   // The address books that can't be written (shared read-only): a contact in one always stays, as it
-  // is, in its book, and is never deleted; contact groups in one are never changed
+  // is, in its book, and is never deleted (so it's merged with others only when they have nothing it
+  // doesn't); contact groups in one are never changed
   readOnly?: string[];
 }
 
-// An item of an address book
+// An item of an address book (as a contact has it: see contactKey)
 export interface MergeItem {
-  colUid: string;
+  collectionUid: string;
   itemUid: string;
 }
 
 // What a merge writes (only vCard text, so it can wait to be written): the kept contact, changed (and
 // saved in `book`, moved there when that's another), the contact groups that listed the others, and
 // the others, deleted. A kept contact in a read-only address book has no vCard: it stays as it is.
+// `moved`: the new item of a kept contact moved to another address book, made (not saved) while the
+// merge waits for its Undo, so that it's shown as the item it'll be (see prepareMerge in data.ts):
+// its UID and its cache (base64).
 export interface MergeResult {
-  kept: MergeItem & { vcard?: string, book: string };
+  kept: MergeItem & { vcard?: string, book: string, moved?: { itemUid: string, cache: string } };
   deleted: MergeItem[];
   groups: (MergeItem & { vcard: string })[];
 }
@@ -183,9 +189,9 @@ export interface MergePick {
   chosen?: string;
 }
 
-// A contact as merge choices name it: its item
-export function contactKey(contact: ContactType) {
-  return `${contact.collectionUid}/${contact.itemUid}`;
+// An item as merge choices (and the screens' lists) name it: "colUid/itemUid"
+export function contactKey(item: { collectionUid?: string, itemUid?: string }) {
+  return `${item.collectionUid}/${item.itemUid}`;
 }
 
 const changedAt = (contact: ContactType) => contact.lastModified?.toUnixTime() ?? -Infinity;
@@ -207,13 +213,47 @@ export function keptContact(contacts: ContactType[], choices: MergeChoices): Con
   return merged.find((x) => readOnlyIn(x, choices)) ?? merged.find((x) => contactKey(x) === choices.kept) ?? merged[0];
 }
 
+// Whether merging the others into a contact that can't be changed loses nothing: it has each of their
+// repeatable values (as they're compared), categories and notes, and each of their other properties
+// (but their UID, REV and such); a property in a group with a value it has goes with that value, as
+// in a merge
+function losesNothing(kept: ContactType, others: ContactType[]) {
+  const keptProps = kept.comp.getAllProperties();
+  const repeats = new Set(keptProps.filter((x) => repeatable.includes(x.name) && x.name !== "categories").map(repeatKey));
+  const categories = new Set(kept.comp.getAllProperties("categories").flatMap((x) => x.getValues().map((y) => text(y).toLowerCase())));
+  const notes = new Set(fieldProps(kept, "note").map((x) => text(x.getFirstValue())));
+  const lines = new Set(keptProps.map(ungrouped));
+  return others.every((other) => {
+    const props = other.comp.getAllProperties();
+    const groupOf = (prop: ICAL.Property) => String(prop.getParameter("group") ?? "").toLowerCase();
+    const dropped = new Set(props.filter((x) => groupOf(x) && repeatable.includes(x.name) && x.name !== "categories" && repeats.has(repeatKey(x)))
+      .map(groupOf));
+    return props.every((prop) => {
+      if (own.includes(prop.name)) {
+        return true;
+      } else if (prop.name === "categories") {
+        return prop.getValues().every((x) => !text(x) || categories.has(text(x).toLowerCase()));
+      } else if (repeatable.includes(prop.name)) {
+        return repeats.has(repeatKey(prop));
+      } else if (prop.name === "note") {
+        return !text(prop.getFirstValue()) || notes.has(text(prop.getFirstValue()));
+      }
+      return dropped.has(groupOf(prop)) || lines.has(ungrouped(prop));
+    });
+  });
+}
+
 // Why the contacts can't be merged as chosen, if they can't
 export function mergeProblem(contacts: ContactType[], choices: MergeChoices): string | undefined {
   const merged = included(contacts, choices);
+  const kept = keptContact(contacts, choices);
   if (merged.length < 2) {
     return "Choose at least two contacts to merge.";
   } else if (merged.filter((x) => readOnlyIn(x, choices)).length > 1) {
     return "Contacts in read-only address books can't be merged with each other (neither can be changed or deleted): leave out all but one.";
+  } else if (readOnlyIn(kept!, choices) && !losesNothing(kept!, merged.filter((x) => x !== kept))) {
+    return `${nameOf(kept!)} is in a read-only address book, so it stays as it is, and what the others have that it doesn't would be lost: ` +
+      "leave it out to merge the others.";
   }
   return undefined;
 }
@@ -334,7 +374,7 @@ function rewrittenGroups(kept: ContactType, deleted: ContactType[], groups: Cont
       seen.add(id);
     }
     changed.comp.updatePropertyWithValue("rev", utcNow());
-    ret.push({ colUid: group.collectionUid!, itemUid: group.itemUid!, vcard: changed.toIcal() });
+    ret.push({ collectionUid: group.collectionUid!, itemUid: group.itemUid!, vcard: changed.toIcal() });
   }
   return ret;
 }
@@ -344,11 +384,12 @@ function rewrittenGroups(kept: ContactType, deleted: ContactType[], groups: Cont
 // field that has one, the notes joined (or the picked ones), and every other property of all of them
 // once. It's changed now, in the chosen address book; the others are deleted, and the contact groups
 // (of `contactGroups`, all contact groups there are) that listed them list it instead. Merged into a
-// contact in a read-only address book, that contact stays as it is (so only its own values are kept).
+// contact in a read-only address book (only when the others have nothing it doesn't, see
+// mergeProblem), that contact stays as it is.
 export function mergeContacts(contacts: ContactType[], choices: MergeChoices, contactGroups: ContactType[] = []): MergeResult {
   const kept = keptContact(contacts, choices)!;
   const merged = [kept, ...included(contacts, choices).filter((x) => x !== kept)];
-  const item = (x: ContactType) => ({ colUid: x.collectionUid!, itemUid: x.itemUid! });
+  const item = (x: ContactType) => ({ collectionUid: x.collectionUid!, itemUid: x.itemUid! });
   const deleted = merged.slice(1);
   const book = mergeBook(contacts, choices);
   if (readOnlyIn(kept, choices)) {
@@ -454,27 +495,34 @@ export function mergeContacts(contacts: ContactType[], choices: MergeChoices, co
   };
 }
 
+// What a merge saves: the kept contact (unless it's in a read-only address book: it isn't changed)
+// and the contact groups changed, each as the item it is, the item it'll be (another one for a kept
+// contact moved to another address book), and its vCard
+export function mergeWrites(merge: MergeResult): { from: MergeItem, to: MergeItem, vcard: string }[] {
+  const { kept } = merge;
+  return [
+    ...(kept.vcard) ? [{ from: kept, to: { collectionUid: kept.book, itemUid: kept.moved?.itemUid ?? kept.itemUid }, vcard: kept.vcard }] : [],
+    ...merge.groups.map((x) => ({ from: x, to: x, vcard: x.vcard })),
+  ];
+}
+
 // The contacts as they are once a merge waiting for its Undo is written (see pendingDeletes.tsx): the
-// merged-away ones left out, the one that stays (and the changed groups) as they'll be. Ones not among
-// the contacts (e.g. moved to another address book) are added.
+// merged-away ones left out, the one that stays (as the item it'll be) and the changed groups as
+// they'll be
 export function mergedView(contacts: ContactType[], merge: MergeResult | undefined): ContactType[] {
   if (!merge) {
     return contacts;
   }
-  const keyOf = (x: MergeItem) => `${x.colUid}/${x.itemUid}`;
-  const deleted = new Set(merge.deleted.map(keyOf));
-  // (a kept contact without vCard isn't changed)
-  const changed = new Map([merge.kept, ...merge.groups].filter((x) => x.vcard !== undefined).map((x) => [keyOf(x), x]));
-  const parsed = (x: MergeItem & { vcard: string }) => {
-    const ret = ContactType.parse(x.vcard);
-    ret.collectionUid = x.colUid;
-    ret.itemUid = x.itemUid;
+  const deleted = new Set(merge.deleted.map(contactKey));
+  const changed = new Map(mergeWrites(merge).map((x) => [contactKey(x.from), x]));
+  return contacts.filter((x) => !deleted.has(contactKey(x))).map((x) => {
+    const write = changed.get(contactKey(x));
+    if (!write) {
+      return x;
+    }
+    const ret = ContactType.parse(write.vcard);
+    ret.collectionUid = write.to.collectionUid;
+    ret.itemUid = write.to.itemUid;
     return ret;
-  };
-  const ret = contacts.filter((x) => !deleted.has(contactKey(x))).map((x) => {
-    const item = changed.get(contactKey(x));
-    changed.delete(contactKey(x));
-    return (item) ? parsed(item) : x;
   });
-  return [...ret, ...[...changed.values()].map(parsed)];
 }

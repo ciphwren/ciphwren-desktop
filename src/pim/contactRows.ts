@@ -1,10 +1,11 @@
-// SPDX-FileCopyrightText: © 2026 Ciphwren Authors
+// SPDX-FileCopyrightText: © 2026 Ciphwren Desktop Authors
 // SPDX-License-Identifier: GPL-3.0-only
 
 // The phone numbers, emails and addresses of a contact as the contact editor shows them: a row for
 // each, with its type, and what saving the rows changes in the vCard. Only what was changed in a row
 // is written; the rest of the property (its other parameters, e.g. PREF, and its group) and the
-// properties the editor doesn't show stay as they are.
+// properties the editor doesn't show stay as they are. And the values of a contact as the other
+// screens show them.
 
 import ICAL from "ical.js";
 
@@ -54,6 +55,22 @@ function rowValue(name: RowProperty, prop: ICAL.Property) {
 
 export function contactRows(contact: ContactType, name: RowProperty): ContactRow[] {
   return contact.comp.getAllProperties(name).map((prop, index) => ({ index, value: rowValue(name, prop), type: rowType(typesOf(prop)) }));
+}
+
+// The values of a property of a contact as the screens show them (e.g. each of their phone numbers,
+// an address as one line), with their types; a property in a group (e.g. "item1.TEL") is one too
+export function contactValues(contact: ContactType, name: string): { value: string, type?: string }[] {
+  return contact.comp.getAllProperties(name).map((prop) => {
+    let value = prop.getFirstValue();
+    if (Array.isArray(value)) {
+      // (e.g. addresses: post office box, extended, street, city, region, code, country)
+      value = value.filter((x) => x).join(", ");
+    } else if (value && (typeof value === "object")) {
+      value = value.toString();
+    }
+    const type = prop.getParameter("type");
+    return { value: String(value ?? "").replace(/^tel:/, "").trim(), type: (Array.isArray(type)) ? type.join(", ") : type };
+  }).filter((x) => x.value);
 }
 
 // Writes the rows to the contact (as the editor shows them, in order): changed rows change their

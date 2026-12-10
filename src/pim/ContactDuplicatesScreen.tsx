@@ -1,4 +1,4 @@
-// SPDX-FileCopyrightText: © 2019 EteSync Authors
+// SPDX-FileCopyrightText: © 2026 Ciphwren Desktop Authors
 // SPDX-License-Identifier: GPL-3.0-only
 
 // The possible duplicates among the contacts (of all address books): each group with its contacts side
@@ -6,8 +6,9 @@
 // person" is hidden on this device (until a new contact matches it). Merging them keeps one (with every
 // value of all of them, and the picked value of each field that differs, in the chosen writable address
 // book) and deletes the others; a contact can be left out of it. A contact in a read-only address book
-// always stays, as it is, and is never deleted; contact groups that listed a deleted contact list the
-// kept one instead (unless they're in a read-only address book). The merge is written when its message
+// always stays, as it is, and is never deleted (so it's merged only with contacts that have nothing it
+// doesn't); contact groups that listed a deleted contact list the kept one instead (unless they're in
+// a read-only address book). The merge is written when its message
 // with Undo goes away (see pendingDeletes.tsx), the contacts shown as merged meanwhile.
 
 import * as React from "react";
@@ -212,8 +213,8 @@ function Group(props: { group: DuplicateGroup, readOnly: string[], contactGroups
       )}
       {kept && !reason && (keptReadOnly ? (
         <Text testID="duplicate-read-only" style={{ color: theme.colors.textMuted, fontSize: 13 }}>
-          {contactName(kept)} is in the read-only address book {bookName(kept.collectionUid)}, so it stays as it is: the others are deleted,
-          and what only they have is not kept.
+          {contactName(kept)} is in the read-only address book {bookName(kept.collectionUid)}, so it stays as it is: the others,
+          which have nothing it doesn't, are deleted.
         </Text>
       ) : (writable.length > 1) && (
         <View style={[styles.row, { alignItems: "center" }]}>
@@ -256,13 +257,13 @@ export default function ContactDuplicatesScreen() {
     return <LoadingIndicator />;
   }
   if (groups.length === 0) {
-    return <EmptyState icon="account-check-outline" title="No possible duplicates" text="No contacts share a phone number or an email." />;
+    return <EmptyState icon="account-check-outline" title="No possible duplicates" text="No contacts share a phone number, an email or a name." />;
   }
   return (
     <ScrollView>
       <View style={styles.page}>
         {groups.map((group) => (
-          <Group key={group.contacts.map((x) => `${x.collectionUid}/${x.itemUid}`).join(" ")} group={group} readOnly={readOnly} contactGroups={contactGroups}
+          <Group key={group.contacts.map(contactKey).join(" ")} group={group} readOnly={readOnly} contactGroups={contactGroups}
             onDismiss={() => dismiss(group)} />
         ))}
       </View>

@@ -395,11 +395,22 @@ export const messagesReducer = handleActions(
 );
 
 // The notes or bookmarks deleted a moment ago ("colUid/itemUid"), and which of the two they are; or a
-// merge of contacts done a moment ago (the items are the contacts merged away), with what it writes
-export interface PendingDeletes {
-  what: "note" | "bookmark" | "merge";
-  items: string[];
-  merge?: MergeResult;
+// merge of contacts done a moment ago, with what it writes. `writing` once it's being written (from
+// then on Undo can't stop it, and it isn't written again).
+export type PendingDeletes = ({ what: "note" | "bookmark", items: string[] } | { what: "merge", merge: MergeResult }) & { writing?: boolean };
+
+export const nothingPending: PendingDeletes = { what: "note", items: [] };
+
+const noItems: string[] = [];
+
+// The notes or bookmarks that wait to be deleted (the same list while they're the same)
+export function pendingItems(pending: PendingDeletes) {
+  return (pending.what === "merge") ? noItems : pending.items;
+}
+
+// Whether nothing waits
+export function isNothingPending(pending: PendingDeletes) {
+  return pending.what !== "merge" && pending.items.length === 0;
 }
 
 // (not saved: when the app is closed before they're deleted, they stay)
@@ -407,7 +418,7 @@ export const pendingDeletesReducer = handleActions(
   {
     [actions.setPendingDeletes.toString()]: (_state: PendingDeletes, action: Action<PendingDeletes>) => action.payload,
   },
-  { what: "note", items: [] } as PendingDeletes
+  nothingPending
 );
 
 // (not saved: the next sync finds out again)

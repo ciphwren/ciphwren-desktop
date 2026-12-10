@@ -26,7 +26,8 @@ import { useDialogs } from "./Dialogs";
 import { addDays, contactBirthday, initials, startOfDay, useOccurrences } from "./occurrences";
 import { formatDue } from "./TasksScreen";
 import { formatRange } from "./CalendarParts";
-import { findDuplicates } from "./duplicates";
+import { contactKey, findDuplicates } from "./duplicates";
+import { contactValues } from "./contactRows";
 import { useMergedContacts } from "../pendingDeletes";
 
 export function contactName(contact: ContactType) {
@@ -42,22 +43,8 @@ function Avatar(props: { name: string, size: number }) {
   );
 }
 
-function values(contact: ContactType, name: string): { value: string, type?: string }[] {
-  return contact.comp.getAllProperties(name).map((prop) => {
-    let value = prop.getFirstValue();
-    if (Array.isArray(value)) {
-      // (e.g. addresses: post office box, extended, street, city, region, code, country)
-      value = value.filter((x) => x).join(", ");
-    } else if (value && (typeof value === "object")) {
-      value = value.toString();
-    }
-    const type = prop.getParameter("type");
-    return { value: String(value ?? "").replace(/^tel:/, ""), type: (Array.isArray(type)) ? type.join(", ") : type };
-  }).filter((x) => x.value);
-}
-
 function first(contact: ContactType, name: string) {
-  return values(contact, name)[0]?.value;
+  return contactValues(contact, name)[0]?.value;
 }
 
 // The line under a contact's name: their title and organization (or an email)
@@ -129,12 +116,12 @@ function ContactDetails(props: { contact: ContactType }) {
 
   const bday = contactBirthday(contact);
   const rows: { label: string, value: string, link?: string }[] = [
-    ...values(contact, "email").map((x) => ({ label: (x.type) ? `Email (${x.type})` : "Email", value: x.value, link: `mailto:${x.value}` })),
-    ...values(contact, "tel").map((x) => ({ label: (x.type) ? `Phone (${x.type})` : "Phone", value: x.value, link: `tel:${x.value.replace(/\s/g, "")}` })),
-    ...values(contact, "adr").map((x) => ({ label: "Address", value: x.value })),
+    ...contactValues(contact, "email").map((x) => ({ label: (x.type) ? `Email (${x.type})` : "Email", value: x.value, link: `mailto:${x.value}` })),
+    ...contactValues(contact, "tel").map((x) => ({ label: (x.type) ? `Phone (${x.type})` : "Phone", value: x.value, link: `tel:${x.value.replace(/\s/g, "")}` })),
+    ...contactValues(contact, "adr").map((x) => ({ label: "Address", value: x.value })),
     ...((bday) ? [{ label: "Birthday", value: fmt.dayMonth.format(new Date(bday.year ?? 2000, bday.month, bday.day)) + ((bday.year) ? ` ${bday.year}` : "") }] : []),
-    ...values(contact, "url").map((x) => ({ label: "Website", value: x.value, link: x.value })),
-    ...values(contact, "note").map((x) => ({ label: "Note", value: x.value })),
+    ...contactValues(contact, "url").map((x) => ({ label: "Website", value: x.value, link: x.value })),
+    ...contactValues(contact, "note").map((x) => ({ label: "Note", value: x.value })),
   ];
   const empty = (text: string) => <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>{text}</Text>;
 
@@ -296,7 +283,7 @@ export default function ContactsScreen() {
     );
   }
 
-  const current = (wide) ? (shown.find((x) => `${x.collectionUid}/${x.itemUid}` === selected) ?? shown[0]) : undefined;
+  const current = (wide) ? (shown.find((x) => contactKey(x) === selected) ?? shown[0]) : undefined;
   const filterBook = (filter?.startsWith("book:")) ? filter.slice(5) : undefined;
   // A to Z, with a heading for each letter
   const sections: { letter: string, items: ContactType[] }[] = [];
@@ -349,7 +336,7 @@ export default function ContactsScreen() {
           <View key={section.letter}>
             <Text style={[styles.letter, { color: theme.colors.textMuted }]}>{section.letter}</Text>
             {section.items.map((contact) => {
-              const key = `${contact.collectionUid}/${contact.itemUid}`;
+              const key = contactKey(contact);
               const isSelected = current === contact;
               const name = contactName(contact);
               return (

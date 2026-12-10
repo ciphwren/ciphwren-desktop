@@ -1,7 +1,10 @@
 // Merging possible duplicate contacts across address books: the merged contact ends up as one item in
-// the address book chosen, and contact groups that listed a deleted contact list the kept one. With an
-// address book shared read-only by another account: its contact is always the one that stays, two of
-// its contacts can't be merged with each other, and nothing in it is written (nor its contact group).
+// the address book chosen (while the merge waits for its Undo, the screens already link to that item,
+// and saving it in the editor writes the merge first), and contact groups that listed a deleted
+// contact list the kept one. With an address book shared read-only by another account: its contact is
+// always the one that stays, two of its contacts can't be merged with each other, a contact that has
+// something it doesn't isn't merged into it (leaving it out merges the others), and nothing in it is
+// written (nor its contact group).
 // It uses accounts of its own (made for each run), so the other tests' contacts are not touched.
 // (the merge may be written only once an Undo bar is gone, so the server is asked for a while)
 const { launch, session, run, check, unique, newAccount, collectionOf, waitFor, Etebase } = require("../lib");
@@ -35,7 +38,7 @@ run(async () => {
 
   const b = await launch();
   const A = await session(b, "A", { width: 1400, height: 900 });
-  const { p, wait } = A;
+  const { p, vis, btn, wait } = A;
   const sidebar = p.locator('[data-testid="sidebar"] >> visible=true');
   const sideRow = (label) => sidebar.getByRole("button", { name: label, exact: true });
   const entry = () => p.getByRole("button", { name: /^Possible duplicates/ }).locator("visible=true");
@@ -64,12 +67,15 @@ run(async () => {
   const sharedStoken = (await ownerMgr.fetch(shared.uid)).stoken;
 
   // One person in both books of this account (the newer one in Work), and a contact group listing
-  // the older one; and this account's own copy of the shared person (changed later than those)
+  // the older one; and this account's own copies of the shared person: two changed later than those,
+  // with values they don't have, and one with no name and only their phone number
   const older = await addContact(etebase, col, `cy-a-${n}`, `FN:Cy Ann ${n}`, "REV:20200101T000000Z", "TEL:+30 210 3333333", "X-ORIGIN:home");
   const newer = await addContact(etebase, work, `cy-b-${n}`, `FN:Cy Ann ${n}`, "REV:20240101T000000Z", "TEL:2103333333", `EMAIL:cy${n}@example.invalid`);
   const group = await addContact(etebase, col, `grp-${n}`, `FN:Friends ${n}`, "KIND:group", `MEMBER:urn:uuid:cy-a-${n}`,
     `MEMBER:urn:uuid:cy-b-${n}`, "MEMBER:urn:uuid:someone-else");
   const own = await addContact(etebase, col, `bo-q-${n}`, `FN:Bo Roh ${n}`, "REV:20250101T000000Z", "TEL:+30 211 5555555", "X-ORIGIN:own");
+  const own2 = await addContact(etebase, col, `bo-q2-${n}`, `FN:Bo Q Roh ${n}`, "REV:20230101T000000Z", "TEL:211 5555555", `EMAIL:bo${n}@example.invalid`);
+  const copy = await addContact(etebase, col, `bo-c-${n}`, "REV:20260101T000000Z", "TEL:0030 211 5555555");
 
   await sideRow("Contacts").click(); await wait(2000);
   await A.sync();
@@ -86,17 +92,32 @@ run(async () => {
     (await picker.getAttribute("aria-label")).endsWith(`: Work ${n}`), await cy.innerText());
   await picker.click(); await wait(500);
   await p.getByRole("menuitem", { name: home }).click(); await wait(500);
-  await cy.getByRole("button", { name: "Merge", exact: true }).click();
+  await cy.getByRole("button", { name: "Merge", exact: true }).click(); await wait(800);
+
+  // While it waits, the contact list and the editor show it as the item it'll be in that book, and
+  // saving it there writes the merge first and then changes that item
+  const undo = p.getByRole("button", { name: "Undo" });
+  await sideRow("Contacts").click(); await wait(1200);
+  await p.getByRole("button", { name: `Contact Cy Ann ${n}` }).locator("visible=true").first().click(); await wait(800);
+  await btn(/^edit contact$/i).click(); await wait(1200);
+  const editing = new URL(p.url()).searchParams;
+  const shownAs = editing.get("itemUid");
+  check("while the merge waits, the editor opens the merged contact in the chosen book", await undo.count() === 1 && editing.get("colUid") === col.uid &&
+    await vis('input[aria-label="Name"]').inputValue() === `Cy Ann ${n}` && await vis('input[aria-label="Email"]').inputValue() === `cy${n}@example.invalid`,
+  `${p.url()}\n${await A.text()}`);
+  await vis('textarea[aria-label="Note"]').fill("edited");
+  await btn(/^save$/i).click(); await wait(1500);
 
   let homeItems; let workItems;
   const moved = await waitFor(async () => {
     homeItems = await serverItems(etebase, col);
     workItems = await serverItems(etebase, work);
-    return homeItems[older.uid]?.deleted && workItems[newer.uid]?.deleted && withUid(homeItems, `cy-b-${n}`).length === 1;
+    return homeItems[older.uid]?.deleted && workItems[newer.uid]?.deleted && homeItems[shownAs]?.content.includes("NOTE:edited");
   }, 30);
-  check("one item is left, in the chosen book, with the kept UID", moved && withUid(workItems, `cy-b-${n}`).length === 0 &&
-    withUid(homeItems, `cy-a-${n}`).length === 0, JSON.stringify({ homeItems, workItems }, null, 1));
-  const merged = withUid(homeItems, `cy-b-${n}`)[0]?.content ?? "";
+  check("one item is left, in the chosen book, with the kept UID: the one the screens showed, changed in the editor", moved &&
+    withUid(workItems, `cy-b-${n}`).length === 0 && withUid(homeItems, `cy-a-${n}`).length === 0 && withUid(homeItems, `cy-b-${n}`).length === 1 &&
+    !homeItems[shownAs].deleted && homeItems[shownAs].content.includes(`\r\nUID:cy-b-${n}\r\n`), JSON.stringify({ shownAs, homeItems, workItems }, null, 1));
+  const merged = homeItems[shownAs]?.content ?? "";
   check("with the values of both", merged.includes(`EMAIL:cy${n}@example.invalid`) && merged.includes("X-ORIGIN:home"), merged);
   const rewritten = await waitFor(async () => {
     const items = await serverItems(etebase, col);
@@ -108,27 +129,43 @@ run(async () => {
     JSON.stringify(members(groupNow.content)) === JSON.stringify([`urn:uuid:cy-b-${n}`, "urn:uuid:someone-else"]), groupNow.content);
 
   // With the read-only book: two of its contacts can't both be merged
-  await wait(1500);
+  await sideRow("Contacts").click(); await wait(1500);
+  await entry().first().click(); await wait(2500);
   const bo = card(`Bo Rho ${n}`);
   const merge = bo.getByRole("button", { name: "Merge", exact: true });
   const disabled = async () => await merge.getAttribute("aria-disabled") === "true";
+  const include = (name) => bo.getByRole("checkbox", { name: `Merge ${name}`, exact: true });
   check("two read-only contacts can't be merged, and it says why", await disabled() && /read-only address books can't be merged/i.test(await bo.innerText()),
     await bo.innerText());
-  await bo.getByRole("checkbox", { name: `Merge Bo Rho ${n}`, exact: true }).click(); await wait(500);
-  check("without one of them, they can", !await disabled(), await bo.innerText());
-  const keep = (name) => bo.getByRole("radio", { name: `Keep ${name} ${n}`, exact: true });
-  check("the read-only contact is the one that stays, though this account's is newer", await keep("Bo Ro").getAttribute("aria-checked") === "true" &&
-    await keep("Bo Roh").getAttribute("aria-disabled") === "true" && /stays as it is/i.test(await bo.innerText()) &&
+  await include(`Bo Rho ${n}`).click(); await wait(500);
+  const keep = (name) => bo.getByRole("radio", { name: `Keep ${name}`, exact: true });
+  check("the read-only contact is the one that stays, though this account's are newer", await keep(`Bo Ro ${n}`).getAttribute("aria-checked") === "true" &&
+    await keep(`Bo Roh ${n}`).getAttribute("aria-disabled") === "true" &&
     await bo.getByRole("button", { name: /^Address book of the merged contact/ }).count() === 0, await bo.innerText());
+  check("contacts with values it doesn't have can't be merged into it, and it says to leave it out", await disabled() &&
+    /read-only address book.*would be lost.*leave it out/i.test(await bo.innerText()), await bo.innerText());
+
+  // A contact with nothing it doesn't have is merged into it: deleted, the read-only one as it is
+  await include(`Bo Roh ${n}`).click(); await wait(300);
+  await include(`Bo Q Roh ${n}`).click(); await wait(500);
+  check("a contact with nothing it doesn't have can be", !await disabled() && /stays as it is/i.test(await bo.innerText()), await bo.innerText());
   const roVisible = await bo.innerText();
+  await merge.click(); await wait(1500);
+
+  // Without the read-only ones, the others are merged as usual
+  await include(`Bo Ro ${n}`).click(); await wait(300);
+  await include(`Bo Rho ${n}`).click(); await wait(500);
+  check("without the read-only contacts, this account's are merged as usual", !await disabled() &&
+    !/stays as it is|would be lost/i.test(await bo.innerText()), await bo.innerText());
   await merge.click();
 
   let ownItems;
   const deleted = await waitFor(async () => {
     ownItems = await serverItems(etebase, col);
-    return ownItems[own.uid]?.deleted;
+    return ownItems[copy.uid]?.deleted && ownItems[own2.uid]?.deleted && ownItems[own.uid]?.content.includes(`EMAIL:bo${n}@example.invalid`);
   }, 30);
-  check("this account's copy is deleted", deleted, JSON.stringify(ownItems?.[own.uid]));
+  check("the copy with nothing new is deleted, and the other two merged", deleted && !ownItems[own.uid].deleted &&
+    ownItems[own.uid].content.includes("X-ORIGIN:own"), JSON.stringify(ownItems, null, 1));
   await wait(3000);
   const sharedItems = await serverItems(owner, shared);
   check("nothing in the read-only book is written", (await ownerMgr.fetch(shared.uid)).stoken === sharedStoken &&

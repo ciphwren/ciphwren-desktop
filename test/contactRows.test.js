@@ -1,5 +1,6 @@
 // The phone numbers, emails and addresses the contact editor shows (each with its type), and what
 // saving them writes: exactly the rows shown, with everything the editor doesn't show kept as it was.
+// And the values the other screens show, also of properties in a group.
 require("./register");
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -95,4 +96,31 @@ test("in a vCard 3.0 types are written in capitals, as such vCards have them", (
   assert.equal(contactRows(contact, "tel")[0].type, "cell");
   applyContactRows(contact, "tel", [{ ...contactRows(contact, "tel")[0], type: "work" }, { value: ["+49 30 5550 1300"], type: "fax,home" }]);
   assert.deepEqual(lines(contact).slice(3), ["TEL;TYPE=VOICE,WORK:+49 30 5550 1377", "TEL;TYPE=FAX,HOME:+49 30 5550 1300"]);
+});
+
+// Phones and emails in a property group ("item1.TEL", as other apps write them with a label) are read
+// like the others everywhere contacts are shown, searched and compared
+const { contactValues } = require("../src/pim/contactRows");
+const { contactFields } = require("../src/pim/historyFields");
+const { dateFormats } = require("../src/pim/format");
+const { findDuplicates } = require("../src/pim/duplicates");
+
+test("phones and emails in a property group are shown, searched and compared like the others", () => {
+  const contact = vcard("item1.TEL;TYPE=cell:+49 30 5550 1377", "item1.X-ABLABEL:Studio", "item2.EMAIL:maya@studio-k.example",
+    "item2.X-ABLABEL:_$!<Work>!$_", "ITEM3.ADR:;;Torstraße 1;Berlin;;10119;Germany");
+  // The contact list and details
+  assert.deepEqual(contactValues(contact, "tel"), [{ value: "+49 30 5550 1377", type: "cell" }]);
+  assert.deepEqual(contactValues(contact, "email"), [{ value: "maya@studio-k.example", type: undefined }]);
+  assert.deepEqual(contactValues(contact, "adr"), [{ value: "Torstraße 1, Berlin, 10119, Germany", type: undefined }]);
+  // The search (of the contacts screen: the vCard's text; of everything: its first email or phone)
+  assert.ok(contact.toIcal().toLowerCase().includes("+49 30 5550 1377"));
+  assert.equal(contact.comp.getFirstPropertyValue("email"), "maya@studio-k.example");
+  // The history
+  const fields = Object.fromEntries(contactFields(contact.toIcal(), dateFormats("en-gb")).map((x) => [x.label, x.list ?? x.value]));
+  assert.deepEqual([fields.Phone, fields.Email], [["+49 30 5550 1377 · cell"], ["maya@studio-k.example"]]);
+  // Possible duplicates
+  const other = ContactType.parse(["BEGIN:VCARD", "VERSION:4.0", "UID:c2", "FN:M. K.", "EMAIL:Maya@Studio-K.example", "END:VCARD", ""].join("\r\n"));
+  assert.deepEqual(findDuplicates([contact, other]).map((x) => [x.kind, x.contacts.length]), [["email", 2]]);
+  // (and written back in their groups)
+  assert.match(contact.toIcal(), /^item1\.TEL;TYPE=cell:\+49 30 5550 1377\r$/mi);
 });
