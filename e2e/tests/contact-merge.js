@@ -1,7 +1,6 @@
 // Merging possible duplicate contacts: two contacts of one person with different phone numbers become
-// one item on the server with both numbers (and what only one had), the other item is deleted; a
-// contact left out of the merge stays as it is, and contacts of another address book can't be merged
-// with them.
+// one item on the server with both numbers (and what only one had), the other item is deleted; the
+// contacts left out of the merge (one in another address book) stay as they are.
 // It uses an account of its own (made for each run), so the other tests' contacts are not touched.
 const { launch, session, run, check, unique, newAccount, collectionOf, waitFor, Etebase } = require("../lib");
 
@@ -59,12 +58,9 @@ run(async () => {
   const merge = group.first().getByRole("button", { name: "Merge", exact: true });
   const disabled = async () => await merge.getAttribute("aria-disabled") === "true";
   const leaveOut = (name) => group.first().getByRole("checkbox", { name: `Merge ${name}`, exact: true }).click();
-  check("contacts of two address books can't be merged", await disabled() && /only contacts in one address book/i.test(await group.first().innerText()),
-    await group.first().innerText());
+  check("contacts of two address books can be merged", !await disabled(), await group.first().innerText());
 
   await leaveOut(`Ana L. ${n}`); await wait(500);
-  check("without the one in the other book, they can", !await disabled() && !/only contacts in one address book/i.test(await group.first().innerText()),
-    await group.first().innerText());
   await leaveOut(`A. Lima ${n}`); await wait(500);
   await merge.click();
 

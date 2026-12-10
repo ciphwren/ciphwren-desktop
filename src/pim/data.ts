@@ -214,14 +214,17 @@ export async function deletePimItem(etebase: Etebase.Account, item: PimType) {
   await saveItemsLocally(etebase, col, itemMgr, [eteItem]);
 }
 
-// Writes a merge of contacts (see mergeContacts): the kept contact changed, the contact groups
-// changed with it, and the others deleted
+// Writes a merge of contacts (see mergeContacts): the kept contact changed (moved to its address book
+// when that's another; not written when it's in a read-only one), the contact groups changed with it,
+// and the others deleted
 export async function writeMerge(etebase: Etebase.Account, result: MergeResult) {
-  for (const { colUid, itemUid, vcard } of [result.kept, ...result.groups]) {
+  const { kept } = result;
+  const changed = [...(kept.vcard) ? [{ ...kept, vcard: kept.vcard }] : [], ...result.groups.map((x) => ({ ...x, book: x.colUid }))];
+  for (const { colUid, itemUid, vcard, book } of changed) {
     const contact = ContactType.parse(vcard);
     contact.collectionUid = colUid;
     contact.itemUid = itemUid;
-    await savePimItem(etebase, colUid, contact);
+    await savePimItem(etebase, book, contact);
   }
   await deletePimItems(etebase, result.deleted.map((x) => ({ collectionUid: x.colUid, itemUid: x.itemUid })));
 }

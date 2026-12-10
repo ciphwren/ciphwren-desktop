@@ -4,10 +4,13 @@
 // The possible duplicates among the contacts (of all address books): each group with its contacts side
 // by side, one row per field, the rows whose values differ marked. A group said to be "Not the same
 // person" is hidden on this device (until a new contact matches it). Merging them keeps one (with every
-// value of all of them, and the picked value of each field that differs) and deletes the others; a
-// contact can be left out of it.
+// value of all of them, and the picked value of each field that differs, in the chosen writable address
+// book) and deletes the others; a contact can be left out of it. A contact in a read-only address book
+// always stays, as it is, and is never deleted; contact groups that listed a deleted contact list the
+// kept one instead (unless they're in a read-only address book).
 
 import * as React from "react";
+import * as Etebase from "etebase";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Text, TouchableRipple } from "react-native-paper";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
@@ -23,11 +26,12 @@ import { fonts, useTheme } from "../theme";
 import * as C from "../constants";
 import { ContactType } from "./pim-types";
 import { usePimCollections, usePimItems, writeMerge } from "./data";
-import { EmptyState, OptionPicker } from "./widgets";
+import { CollectionPicker, EmptyState, OptionPicker } from "./widgets";
 import { Button } from "./Dialogs";
 import { DateFormats, useDateFormats } from "./format";
 import { contactFields } from "./historyFields";
-import { contactKey, DuplicateGroup, DuplicateKind, findDuplicates, keptContact, mergeContacts, MergeChoices, MergeField, mergePicks } from "./duplicates";
+import { contactKey, DuplicateGroup, DuplicateKind, findDuplicates, keptContact, mergeBook, mergeContacts, MergeChoices, MergeField, mergePicks, mergeProblem } from "./duplicates";
+import { useCollectionInfos } from "./collections";
 import { contactName } from "./ContactsScreen";
 import { tint } from "./style";
 
@@ -92,7 +96,8 @@ function rowsOf(contacts: ContactType[], fmt: DateFormats) {
   });
 }
 
-function Group(props: { group: DuplicateGroup, onDismiss: () => void }) {
+// `readOnly`: the address books that can't be written; `contactGroups`: all contact groups there are
+function Group(props: { group: DuplicateGroup, readOnly: string[], contactGroups: ContactType[], onDismiss: () => void }) {
   const theme = useTheme();
   const navigation = useNavigation<any>();
   const dispatch = useDispatch();
@@ -104,13 +109,16 @@ function Group(props: { group: DuplicateGroup, onDismiss: () => void }) {
   const changed = tint(theme.colors.changed, 0.12);
   const [choices, setChoices] = React.useState<MergeChoices>({});
   const [merging, setMerging] = React.useState(false);
+  const all = { ...choices, readOnly: props.readOnly };
   const leftOut = choices.leftOut ?? [];
   const merged = contacts.filter((x) => !leftOut.includes(contactKey(x)));
-  const kept = keptContact(contacts, choices);
-  const picks = mergePicks(contacts, choices);
+  const kept = keptContact(contacts, all);
+  const keptReadOnly = !!kept && props.readOnly.includes(kept.collectionUid!);
+  const picks = mergePicks(contacts, all);
+  const writable = books.filter((x) => !props.readOnly.includes(x.colUid));
   const nameOf = (key: string) => contactName(contacts.find((x) => contactKey(x) === key)!);
-  const reason = (merged.length < 2) ? "Choose at least two contacts to merge." :
-    (new Set(merged.map((x) => x.collectionUid)).size > 1) ? "Only contacts in one address book can be merged: leave out the others." : undefined;
+  const bookName = (colUid: string | undefined) => books.find((x) => x.colUid === colUid)?.name;
+  const reason = mergeProblem(contacts, all);
 
   function toggle(contact: ContactType) {
     const key = contactKey(contact);
@@ -120,7 +128,7 @@ function Group(props: { group: DuplicateGroup, onDismiss: () => void }) {
   async function merge() {
     setMerging(true);
     try {
-      await writeMerge(etebase, mergeContacts(contacts, choices));
+      await writeMerge(etebase, mergeContacts(contacts, all, props.contactGroups));
       dispatch(pushMessage({ message: `${merged.length} contacts merged`, severity: "success" }) as any);
     } catch (e) {
       dispatch(pushMessage({ message: `The contacts couldn't be merged: ${(e as Error).message}`, severity: "error" }) as any);
@@ -147,12 +155,15 @@ function Group(props: { group: DuplicateGroup, onDismiss: () => void }) {
                   >
                     <View>
                       <Text style={{ color: theme.colors.text, fontFamily: fonts.semibold }}>{contactName(contact)}</Text>
-                      <Text style={{ color: theme.colors.textMuted, fontSize: 12 }}>{books.find((x) => x.colUid === contact.collectionUid)?.name}</Text>
+                      <Text style={{ color: theme.colors.textMuted, fontSize: 12 }}>
+                        {bookName(contact.collectionUid)}{(props.readOnly.includes(contact.collectionUid!)) ? " (read-only)" : ""}
+                      </Text>
                     </View>
                   </TouchableRipple>
                   <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 12 }}>
                     <Toggle role="checkbox" label={`Merge ${contactName(contact)}`} text="Merge" checked={included} onPress={() => toggle(contact)} />
-                    <Toggle role="radio" label={`Keep ${contactName(contact)}`} text="Stays" checked={contact === kept} disabled={!included}
+                    <Toggle role="radio" label={`Keep ${contactName(contact)}`} text="Stays" checked={contact === kept}
+                      disabled={!included || (keptReadOnly && contact !== kept)}
                       onPress={() => setChoices({ ...choices, kept: contactKey(contact) })} />
                   </View>
                 </View>
@@ -198,6 +209,20 @@ function Group(props: { group: DuplicateGroup, onDismiss: () => void }) {
           })}
         </View>
       )}
+      {kept && !reason && (keptReadOnly ? (
+        <Text testID="duplicate-read-only" style={{ color: theme.colors.textMuted, fontSize: 13 }}>
+          {contactName(kept)} is in the read-only address book {bookName(kept.collectionUid)}, so it stays as it is: the others are deleted,
+          and what only they have is not kept.
+        </Text>
+      ) : (writable.length > 1) && (
+        <View style={[styles.row, { alignItems: "center" }]}>
+          <Text style={[styles.label, { color: theme.colors.textMuted, fontSize: 13 }]}>Address book</Text>
+          <View style={{ flex: 1, maxWidth: 480 }}>
+            <CollectionPicker label="Address book of the merged contact" collections={writable} value={mergeBook(contacts, all)}
+              onChange={(book) => setChoices({ ...choices, book })} />
+          </View>
+        </View>
+      ))}
       <View style={styles.actions}>
         {reason && <Text style={{ flex: 1, color: theme.colors.textMuted, fontSize: 13 }}>{reason}</Text>}
         <Button label="Not the same person" icon="account-cancel-outline" onPress={props.onDismiss} />
@@ -214,6 +239,10 @@ export default function ContactDuplicatesScreen() {
   const dismissed = useSelector((state: StoreState) => state.settings.dismissedDuplicates);
   const dispatch = useDispatch();
   const groups = React.useMemo(() => findDuplicates(contacts ?? [], dismissed), [contacts, dismissed]);
+  const contactGroups = React.useMemo(() => (contacts ?? []).filter((x) => x.group), [contacts]);
+  const infos = useCollectionInfos(etebase);
+  const readOnly = React.useMemo(() => infos.filter((x) => x.kind === "contacts" && x.accessLevel === Etebase.CollectionAccessLevel.ReadOnly)
+    .map((x) => x.colUid), [infos]);
 
   function dismiss(group: DuplicateGroup) {
     dispatch(setSettings({ dismissedDuplicates: [...dismissed ?? [], group.contacts.map((x) => x.uid)] }) as any);
@@ -232,7 +261,8 @@ export default function ContactDuplicatesScreen() {
     <ScrollView>
       <View style={styles.page}>
         {groups.map((group) => (
-          <Group key={group.contacts.map((x) => `${x.collectionUid}/${x.itemUid}`).join(" ")} group={group} onDismiss={() => dismiss(group)} />
+          <Group key={group.contacts.map((x) => `${x.collectionUid}/${x.itemUid}`).join(" ")} group={group} readOnly={readOnly} contactGroups={contactGroups}
+            onDismiss={() => dismiss(group)} />
         ))}
       </View>
     </ScrollView>
