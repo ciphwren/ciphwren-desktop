@@ -145,13 +145,19 @@ const own = ["version", "uid", "rev", "prodid", "kind"];
 
 // What the user chose for a merge: contacts by their contactKey
 export interface MergeChoices {
-  // The contact that stays (by default the most recently changed one); it keeps its UID
+  // The contact that stays (by default the most recently changed one); it keeps its UID. A contact in
+  // a read-only address book always stays (see readOnly).
   kept?: string;
   // The contacts left out of the merge, which stay as they are
   leftOut?: string[];
   // Whose value each field gets (by default the most recently changed contact's that has one; the
   // notes are joined by default)
   picks?: { [field in MergeField]?: string };
+  // The address book the merged contact is saved in (a writable one; by default the kept contact's)
+  book?: string;
+  // The address books that can't be written (shared read-only): a contact in one always stays, as it
+  // is, in its book, and is never deleted; contact groups in one are never changed
+  readOnly?: string[];
 }
 
 // An item of an address book
@@ -160,12 +166,12 @@ export interface MergeItem {
   itemUid: string;
 }
 
-// What a merge writes (only vCard text, so it can wait to be written): the kept contact, changed,
-// and the others, deleted
+// What a merge writes (only vCard text, so it can wait to be written): the kept contact, changed (and
+// saved in `book`, moved there when that's another), the contact groups that listed the others, and
+// the others, deleted. A kept contact in a read-only address book has no vCard: it stays as it is.
 export interface MergeResult {
-  kept: MergeItem & { vcard: string };
+  kept: MergeItem & { vcard?: string, book: string };
   deleted: MergeItem[];
-  // Contact groups whose members are changed (none yet)
   groups: (MergeItem & { vcard: string })[];
 }
 
@@ -192,10 +198,31 @@ function included(contacts: ContactType[], choices: MergeChoices) {
     .map((x) => x.contact);
 }
 
-// The contact that stays: the chosen one, or the most recently changed one
+const readOnlyIn = (contact: ContactType, choices: MergeChoices) => !!choices.readOnly?.includes(contact.collectionUid!);
+
+// The contact that stays: the one in a read-only address book, or the chosen one, or the most
+// recently changed one
 export function keptContact(contacts: ContactType[], choices: MergeChoices): ContactType | undefined {
   const merged = included(contacts, choices);
-  return merged.find((x) => contactKey(x) === choices.kept) ?? merged[0];
+  return merged.find((x) => readOnlyIn(x, choices)) ?? merged.find((x) => contactKey(x) === choices.kept) ?? merged[0];
+}
+
+// Why the contacts can't be merged as chosen, if they can't
+export function mergeProblem(contacts: ContactType[], choices: MergeChoices): string | undefined {
+  const merged = included(contacts, choices);
+  if (merged.length < 2) {
+    return "Choose at least two contacts to merge.";
+  } else if (merged.filter((x) => readOnlyIn(x, choices)).length > 1) {
+    return "Contacts in read-only address books can't be merged with each other (neither can be changed or deleted): leave out all but one.";
+  }
+  return undefined;
+}
+
+// The address book the merged contact is saved in: the chosen writable one, or the kept contact's
+export function mergeBook(contacts: ContactType[], choices: MergeChoices): string {
+  const kept = keptContact(contacts, choices)!;
+  const writable = choices.book && !readOnlyIn(kept, choices) && !choices.readOnly?.includes(choices.book);
+  return (writable) ? choices.book! : kept.collectionUid!;
 }
 
 // A property as it's written, without its group (which only ties it to others of its contact)
@@ -226,10 +253,14 @@ function fieldText(contact: ContactType, field: MergeField) {
   return fieldProps(contact, field).map((prop) => text(prop.getValues())).join("; ");
 }
 
-// The fields that differ between the contacts merged, with whose value each gets
+// The fields that differ between the contacts merged, with whose value each gets (none when the kept
+// contact is in a read-only address book: it stays as it is)
 export function mergePicks(contacts: ContactType[], choices: MergeChoices): MergePick[] {
   const merged = included(contacts, choices);
   const ret: MergePick[] = [];
+  if (readOnlyIn(keptContact(contacts, choices)!, choices)) {
+    return ret;
+  }
   for (const field of mergeFields) {
     const seen = new Set<string>();
     const options: MergePick["options"] = [];
@@ -276,13 +307,53 @@ function copy(prop: ICAL.Property, group: string | undefined, version: string) {
   return ICAL.Component.fromString(written.replace(/^VERSION:.*$/m, `VERSION:${version}`)).getAllProperties()[1];
 }
 
+// A member of a contact group as compared with UIDs (which can be `urn:uuid:` ones themselves)
+const memberId = (uid: string) => uid.replace(/^urn:uuid:/i, "");
+
+// The contact groups (in writable address books) that listed a deleted contact, listing the kept one
+// instead (once), changed now
+function rewrittenGroups(kept: ContactType, deleted: ContactType[], groups: ContactType[], choices: MergeChoices) {
+  const gone = new Set(deleted.map((x) => memberId(x.uid)));
+  gone.delete(memberId(kept.uid));
+  const ret: MergeResult["groups"] = [];
+  for (const group of groups) {
+    if (!group.group || readOnlyIn(group, choices) || !group.members.some((x) => gone.has(memberId(x)))) {
+      continue;
+    }
+    const changed = group.clone();
+    const seen = new Set<string>();
+    for (const prop of changed.comp.getAllProperties("member")) {
+      let id = memberId(String(prop.getFirstValue() ?? ""));
+      if (gone.has(id)) {
+        id = memberId(kept.uid);
+        prop.setValue(`urn:uuid:${id}`);
+      }
+      if (seen.has(id)) {
+        changed.comp.removeProperty(prop);
+      }
+      seen.add(id);
+    }
+    changed.comp.updatePropertyWithValue("rev", utcNow());
+    ret.push({ colUid: group.collectionUid!, itemUid: group.itemUid!, vcard: changed.toIcal() });
+  }
+  return ret;
+}
+
 // Merges contacts into the one that stays (see MergeChoices): it gets every repeatable value of all
 // of them once (with the parameters of the first, the kept contact's first), the picked value of each
 // field that has one, the notes joined (or the picked ones), and every other property of all of them
-// once. It's changed now; the others are deleted.
-export function mergeContacts(contacts: ContactType[], choices: MergeChoices): MergeResult {
+// once. It's changed now, in the chosen address book; the others are deleted, and the contact groups
+// (of `contactGroups`, all contact groups there are) that listed them list it instead. Merged into a
+// contact in a read-only address book, that contact stays as it is (so only its own values are kept).
+export function mergeContacts(contacts: ContactType[], choices: MergeChoices, contactGroups: ContactType[] = []): MergeResult {
   const kept = keptContact(contacts, choices)!;
   const merged = [kept, ...included(contacts, choices).filter((x) => x !== kept)];
+  const item = (x: ContactType) => ({ colUid: x.collectionUid!, itemUid: x.itemUid! });
+  const deleted = merged.slice(1);
+  const book = mergeBook(contacts, choices);
+  if (readOnlyIn(kept, choices)) {
+    return { kept: { ...item(kept), book }, deleted: deleted.map(item), groups: rewrittenGroups(kept, deleted, contactGroups, choices) };
+  }
   const picks = mergePicks(contacts, choices);
   // Whose properties each field gets: the picked contact's, or of the one field nobody differs in
   // (or only one has), the most recently changed one's that has it
@@ -376,11 +447,10 @@ export function mergeContacts(contacts: ContactType[], choices: MergeChoices): M
   comp.updatePropertyWithValue("prodid", "-//Ciphwren//Ciphwren Desktop//EN");
   comp.updatePropertyWithValue("rev", utcNow());
 
-  const item = (x: ContactType) => ({ colUid: x.collectionUid!, itemUid: x.itemUid! });
   return {
-    kept: { ...item(kept), vcard: comp.toString() },
-    deleted: merged.slice(1).map(item),
-    groups: [],
+    kept: { ...item(kept), vcard: comp.toString(), book },
+    deleted: deleted.map(item),
+    groups: rewrittenGroups(kept, deleted, contactGroups, choices),
   };
 }
 

@@ -261,6 +261,80 @@ test("a contact left out of the merge stays as it is", () => {
   assert.deepEqual(mergePicks([a, b, c], { leftOut: ["book/item-c"] }), []);
 });
 
+// Across address books, read-only ones, and contact groups
+const { keptContact, mergeProblem } = require("../src/pim/duplicates");
+
+const inBook = (book, contact) => {
+  contact.collectionUid = book;
+  return contact;
+};
+
+test("the merged contact is saved in the chosen writable address book, by default the kept one's", () => {
+  const a = inBook("home", stored("a", "Anna", "20200101T000000Z", "TEL:+30 210 1111111"));
+  const b = inBook("work", stored("b", "Anna", "20240101T000000Z", "TEL:+30 697 1234567"));
+  let result = mergeContacts([a, b], {});
+  assert.deepEqual([result.kept.colUid, result.kept.itemUid, result.kept.book], ["work", "item-b", "work"]);
+  assert.deepEqual(result.deleted, [{ colUid: "home", itemUid: "item-a" }]);
+
+  result = mergeContacts([a, b], { book: "home" });
+  // (still the kept contact's item, which is moved there)
+  assert.deepEqual([result.kept.colUid, result.kept.itemUid, result.kept.book], ["work", "item-b", "home"]);
+  assert.equal(ContactType.parse(result.kept.vcard).uid, "b");
+  assert.deepEqual(result.deleted, [{ colUid: "home", itemUid: "item-a" }]);
+
+  // A read-only book isn't one to save in
+  assert.equal(mergeContacts([a, b], { book: "shared", readOnly: ["shared"] }).kept.book, "work");
+  assert.equal(mergeProblem([a, b], {}), undefined);
+});
+
+test("a contact in a read-only address book is always the one that stays, as it is, and the others are deleted", () => {
+  const a = inBook("shared", stored("a", "Anna", "20200101T000000Z", "TEL:+30 210 1111111"));
+  const b = inBook("home", stored("b", "Anna", "20240101T000000Z", "TEL:+30 697 1234567", "NOTE:x"));
+  const choices = { kept: "home/item-b", book: "home", readOnly: ["shared"], picks: { note: "home/item-b" } };
+  assert.equal(keptContact([a, b], choices), a);
+  const result = mergeContacts([a, b], choices);
+  assert.deepEqual(result.kept, { colUid: "shared", itemUid: "item-a", book: "shared" });
+  assert.deepEqual(result.deleted, [{ colUid: "home", itemUid: "item-b" }]);
+  // (nothing to pick: nothing is written to it)
+  assert.deepEqual(mergePicks([a, b], choices), []);
+  assert.equal(mergeProblem([a, b], choices), undefined);
+});
+
+test("two contacts in read-only address books can't both be merged", () => {
+  const a = inBook("shared", stored("a", "Anna", "20200101T000000Z"));
+  const b = inBook("other", stored("b", "Anna", "20240101T000000Z"));
+  const c = inBook("home", stored("c", "Anna", "20220101T000000Z"));
+  const readOnly = ["shared", "other"];
+  assert.match(mergeProblem([a, b, c], { readOnly }), /read-only/);
+  assert.equal(mergeProblem([a, b, c], { readOnly, leftOut: ["other/item-b"] }), undefined);
+  assert.match(mergeProblem([a, b, c], { leftOut: ["other/item-b", "home/item-c"] }), /at least two/);
+});
+
+test("contact groups that listed a deleted contact list the kept one instead, once; groups in read-only books stay as they are", () => {
+  const a = inBook("home", stored("a", "Anna", "20200101T000000Z"));
+  const b = inBook("work", stored("b", "Anna", "20240101T000000Z"));
+  const c = inBook("home", stored("urn:uuid:c", "Anna", "20220101T000000Z"));
+  const group = (uid, book, ...members) => inBook(book, stored(uid, `Group ${uid}`, "20200101T000000Z", "KIND:group",
+    ...members.map((x) => `MEMBER:urn:uuid:${x}`)));
+  const both = group("g1", "home", "a", "b", "x");
+  const one = group("g2", "work", "c");
+  const shared = group("g3", "shared", "a");
+  const other = group("g4", "home", "x");
+  const before = Date.now();
+  const result = mergeContacts([a, b, c], { readOnly: ["shared"] }, [both, one, shared, other]);
+  assert.deepEqual(result.groups.map((x) => [x.colUid, x.itemUid]), [["home", "item-g1"], ["work", "item-g2"]]);
+  const [g1, g2] = result.groups.map((x) => ContactType.parse(x.vcard));
+  assert.deepEqual(valuesOf(g1, "member"), ["urn:uuid:b", "urn:uuid:x"]);
+  assert.deepEqual(valuesOf(g2, "member"), ["urn:uuid:b"]);
+  assert.equal(g1.uid, "g1");
+  assert.ok(g1.lastModified.toJSDate().getTime() >= before - 1000, String(g1.lastModified));
+
+  // Merged into the read-only contact: its UID is the one listed
+  const ro = inBook("shared", stored("r", "Anna", "20100101T000000Z"));
+  const into = mergeContacts([ro, b], { readOnly: ["shared"] }, [both]);
+  assert.deepEqual(valuesOf(ContactType.parse(into.groups[0].vcard), "member"), ["urn:uuid:a", "urn:uuid:r", "urn:uuid:x"]);
+});
+
 // While a merge waits for its Undo, the contacts are shown as they'll be once it's written
 const { mergedView } = require("../src/pim/duplicates");
 
@@ -277,4 +351,16 @@ test("while a merge waits, the merged-away contacts are gone and the one that st
   // (the ones left out are still suggested with the merged one)
   assert.deepEqual(found(shown), [{ kind: "name", uids: ["b", "c"] }]);
   assert.equal(mergedView([a, b], undefined).length, 2);
+});
+
+test("while a merge waits, the one that stays is shown in the chosen address book, and a read-only one as it is", () => {
+  const a = inBook("home", stored("a", "Anna", "20200101T000000Z", "TEL:+30 210 1111111"));
+  const b = inBook("work", stored("b", "Anna", "20240101T000000Z", "TEL:+30 697 1234567"));
+  let shown = mergedView([a, b], mergeContacts([a, b], { book: "home" }));
+  assert.deepEqual(shown.map((x) => [x.uid, x.collectionUid]), [["b", "home"]]);
+  assert.deepEqual(valuesOf(shown[0], "tel"), ["+30 697 1234567", "+30 210 1111111"]);
+
+  const ro = inBook("shared", stored("r", "Anna", "20100101T000000Z", "TEL:+30 699 0000000"));
+  shown = mergedView([ro, b], mergeContacts([ro, b], { readOnly: ["shared"] }));
+  assert.deepEqual(shown, [ro]);
 });
