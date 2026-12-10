@@ -67,3 +67,24 @@ test("separate groups stay apart, phone and email groups before others", () => {
     vcard("p2", "Paul B", "TEL:+30 697 123 4567"),
   ]), [{ kind: "email", uids: ["e1", "e2"] }, { kind: "phone", uids: ["p1", "p2"] }]);
 });
+
+test("imported contacts that share a phone or email with one already there are counted", () => {
+  const { possiblyThere } = require("../src/pim/duplicates");
+  const there = [
+    vcard("a", "Maria P", "TEL:+30 210 1111111"),
+    vcard("b", "Anna", "EMAIL:anna@example.com"),
+    vcard("g", "Family", "KIND:group", "TEL:+30 210 9999999"),
+  ];
+  const imported = [
+    vcard("new-1", "Maria Papadopoulou", "TEL:2101111111"),
+    vcard("new-2", "Anna K.", "EMAIL:ANNA@example.com", "TEL:+30 210 1111111"),
+    // (shares only with another imported one, or with a group, or only a name)
+    vcard("new-3", "Kostas", "TEL:+30 210 2222222"),
+    vcard("new-4", "Kostas B", "TEL:2102222222"),
+    vcard("new-5", "Uncle", "TEL:2109999999"),
+    vcard("new-6", "Maria P"),
+  ];
+  assert.deepEqual(possiblyThere(imported, there).map((x) => x.uid), ["new-1", "new-2"]);
+  assert.deepEqual(possiblyThere(imported.slice(2), there), []);
+  assert.deepEqual(possiblyThere(imported, []), []);
+});

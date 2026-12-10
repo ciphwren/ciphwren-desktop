@@ -85,3 +85,10 @@ export function findDuplicates(contacts: ContactType[]): DuplicateGroup[] {
     .filter((x) => x.contacts.length > 1)
     .sort((a, b) => Number(weak(a.kind)) - Number(weak(b.kind)));
 }
+
+// The contacts of imported ones that share a phone number or email with one already there (and so
+// may be there already). Contact groups don't count, on either side.
+export function possiblyThere(imported: ContactType[], existing: ContactType[]): ContactType[] {
+  const keys = new Set(existing.filter((x) => !x.group).flatMap((x) => matchKeys(x).map((m) => `${m.kind}:${m.key}`)));
+  return imported.filter((x) => !x.group && matchKeys(x).some((m) => keys.has(`${m.kind}:${m.key}`)));
+}
