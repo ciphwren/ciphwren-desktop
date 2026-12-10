@@ -193,6 +193,14 @@ The [project page](https://ciphwren.github.io/ciphwren-desktop/) has the same in
   edit.
 - What's about them: the events with them and their birthday, and the notes and open tasks that
   mention them.
+- The editor shows and edits every phone number, email and address, each with its type, and keeps
+  the fields it doesn't show.
+- **Possible duplicates:** contacts that share a phone number (however it's written) or an email, or
+  have the same name, are listed above the contacts, from all address books. A group shows them side
+  by side with the differences marked; merging keeps every value of all of them (you pick the name,
+  birthday and the like when they differ, and which contact and address book it stays in), with an
+  Undo bar for 8 seconds. "Not the same person" stops suggesting a group on this device. A `.vcf`
+  import says how many of its contacts may already be there.
 
 ### History
 
@@ -319,8 +327,7 @@ Every test file starts with what it checks.
 
 - Repeat rules other than daily, weekly, monthly and yearly (e.g. on some days of the week) can't
   be made in the app (they're kept as they are), and there's no "this and the following times".
-- Contacts: only the first phone number and email are edited (the others are kept); no groups,
-  photos or addresses in the editor.
+- Contacts: no editing of groups, photos or birthdays in the editor (they're kept as they are).
 - A deleted item can't be brought back: the history is opened from the item, and a collection's
   changes only list what was deleted.
 - Linking notes to events and tasks, favourite contacts, and a board view of the tasks.
