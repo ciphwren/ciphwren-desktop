@@ -26,6 +26,7 @@ import { useDialogs } from "./Dialogs";
 import { addDays, contactBirthday, initials, startOfDay, useOccurrences } from "./occurrences";
 import { formatDue } from "./TasksScreen";
 import { formatRange } from "./CalendarParts";
+import { findDuplicates } from "./duplicates";
 
 export function contactName(contact: ContactType) {
   return contact.fn?.trim() || "(no name)";
@@ -258,6 +259,8 @@ export default function ContactsScreen() {
   const filter = useSelector((state: StoreState) => state.settings.contactsFilter) ?? null;
   const [query, setQuery] = React.useState("");
   const [selected, setSelected] = React.useState<string>();
+  // (of all address books, whatever the list shows)
+  const duplicates = React.useMemo(() => findDuplicates(contacts ?? []), [contacts]);
 
   const shown = React.useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -324,6 +327,20 @@ export default function ContactsScreen() {
         </View>
       </View>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingHorizontal: 8, paddingBottom: 16 }}>
+        {(duplicates.length > 0) && (
+          <TouchableRipple
+            accessibilityRole="button"
+            accessibilityLabel={`Possible duplicates (${duplicates.length})`}
+            onPress={() => navigation.navigate("ContactDuplicates")}
+            style={[styles.row, { marginBottom: 4, backgroundColor: theme.colors.accentTint }]}
+          >
+            <View style={styles.rowInner}>
+              <MaterialCommunityIcons name="account-multiple-outline" size={20} color={theme.colors.accentText} />
+              <Text style={{ flex: 1, marginLeft: 10, color: theme.colors.accentText, fontFamily: fonts.medium }}>Possible duplicates ({duplicates.length})</Text>
+              <MaterialCommunityIcons name="chevron-right" size={18} color={theme.colors.accentText} />
+            </View>
+          </TouchableRipple>
+        )}
         {(shown.length === 0) && <Text style={{ color: theme.colors.textMuted, padding: 12 }}>No contacts</Text>}
         {sections.map((section) => (
           <View key={section.letter}>

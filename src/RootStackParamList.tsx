@@ -34,6 +34,7 @@ export type RootStackParamList = {
   Contacts: undefined;
   Contact: { colUid: string, itemUid: string };
   ContactEdit: { colUid?: string, itemUid?: string } | undefined;
+  ContactDuplicates: undefined;
   // (with a bookmark: it's open, with a url: a new one with it)
   Bookmarks: { colUid?: string, itemUid?: string, url?: string } | undefined;
   SearchAll: undefined;
@@ -48,7 +49,7 @@ export type RootStackParamList = {
 };
 
 // The screens of the calendar, the tasks, the contacts and the bookmarks (and their parts)
-export const pimScreens: string[] = ["ItemHistory", "Calendar", "EventEdit", "Tasks", "TaskEdit", "Contacts", "Contact", "ContactEdit", "Bookmarks", "SearchAll"];
+export const pimScreens: string[] = ["ItemHistory", "Calendar", "EventEdit", "Tasks", "TaskEdit", "Contacts", "Contact", "ContactEdit", "ContactDuplicates", "Bookmarks", "SearchAll"];
 
 // The settings (and their parts) and the account's screens, which aren't about notes either
 export const accountScreens: string[] = ["Settings", "About", "Password", "DebugLogs", "Invitations", "Collections", "CollectionChangelog"];

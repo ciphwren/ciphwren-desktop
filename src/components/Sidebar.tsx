@@ -175,7 +175,7 @@ function sectionOf(screen: string | undefined): Section {
     return "calendar";
   } else if (["Tasks", "TaskEdit"].includes(screen)) {
     return "tasks";
-  } else if (["Contacts", "Contact", "ContactEdit"].includes(screen)) {
+  } else if (["Contacts", "Contact", "ContactEdit", "ContactDuplicates"].includes(screen)) {
     return "contacts";
   } else if (["Settings", "About", "Password", "DebugLogs", "Invitations", "Collections", "CollectionChangelog"].includes(screen)) {
     return "settings";
