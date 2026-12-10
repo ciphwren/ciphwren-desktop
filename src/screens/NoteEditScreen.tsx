@@ -335,6 +335,11 @@ export default function NoteEditScreen(props: PropsType) {
       // It was saved before it was moved
       return;
     }
+    if (!store.getState().credentials.storedSession) {
+      // Left by logging out, which removed the note with everything else
+      persistItem.cancel();
+      return;
+    }
     if (!newNotes.has(itemUid)) {
       onSaveDo();
       return;

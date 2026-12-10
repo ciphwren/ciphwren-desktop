@@ -493,7 +493,9 @@ export class SyncManager {
   }
 
   public async sync(alwaysThrowErrors = false) {
-    if (this.isSyncing) {
+    // Logged out (e.g. a sync asked for by a screen that was closed by logging out, with the account
+    // it had): there's nothing to sync anymore
+    if (this.isSyncing || !store.getState().credentials.storedSession) {
       return false;
     }
     this.isSyncing = true;
