@@ -44,9 +44,16 @@ function matchKeys(contact: ContactType): { kind: DuplicateKind, key: string }[]
   ].filter((x) => x.key);
 }
 
+// Whether a group was dismissed as not the same person: all its contacts are in one dismissed set
+// (of vCard UIDs), so a new contact matching them brings the group back
+function isDismissed(group: DuplicateGroup, dismissed: string[][]) {
+  return dismissed.some((set) => group.contacts.every((x) => set.includes(x.uid)));
+}
+
 // The groups of contacts that may be the same person: contacts linked through each other (A shares
-// a phone with B, B an email with C) are one group. Contact groups are never in one.
-export function findDuplicates(contacts: ContactType[]): DuplicateGroup[] {
+// a phone with B, B an email with C) are one group. Contact groups are never in one, nor groups
+// dismissed (each set of UIDs in `dismissed` is a group said not to be the same person).
+export function findDuplicates(contacts: ContactType[], dismissed: string[][] = []): DuplicateGroup[] {
   const candidates = contacts.filter((x) => !x.group);
   // Each contact's group, as the index of another contact in it (its root), joined as matches are
   // found
@@ -82,6 +89,6 @@ export function findDuplicates(contacts: ContactType[]): DuplicateGroup[] {
     }
   }
   return Array.from(groups.values())
-    .filter((x) => x.contacts.length > 1)
+    .filter((x) => x.contacts.length > 1 && !isDismissed(x, dismissed))
     .sort((a, b) => Number(weak(a.kind)) - Number(weak(b.kind)));
 }

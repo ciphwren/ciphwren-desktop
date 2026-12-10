@@ -447,6 +447,9 @@ export interface SettingsType {
   showRepeating: boolean;
   // The contacts that are shown: all of them (null), an address book's ("book:<colUid>"), or a group's ("group:<uid>")
   contactsFilter: string | null;
+  // The possible duplicate contacts said not to be the same person, each group as its contacts' vCard UIDs
+  // (on this device only)
+  dismissedDuplicates?: string[][];
   // The bookmarks that are shown: all of them (null) or a bookmark list's (its uid), and their order
   bookmarksFilter: string | null;
   bookmarksSort: "newest" | "oldest" | "title" | "site";

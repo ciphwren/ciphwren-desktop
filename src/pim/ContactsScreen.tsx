@@ -259,8 +259,9 @@ export default function ContactsScreen() {
   const filter = useSelector((state: StoreState) => state.settings.contactsFilter) ?? null;
   const [query, setQuery] = React.useState("");
   const [selected, setSelected] = React.useState<string>();
+  const dismissed = useSelector((state: StoreState) => state.settings.dismissedDuplicates);
   // (of all address books, whatever the list shows)
-  const duplicates = React.useMemo(() => findDuplicates(contacts ?? []), [contacts]);
+  const duplicates = React.useMemo(() => findDuplicates(contacts ?? [], dismissed), [contacts, dismissed]);
 
   const shown = React.useMemo(() => {
     const q = query.trim().toLowerCase();

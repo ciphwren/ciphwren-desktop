@@ -2,14 +2,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 
 // The possible duplicates among the contacts (of all address books): each group with its contacts side
-// by side, one row per field, the rows whose values differ marked.
+// by side, one row per field, the rows whose values differ marked. A group said to be "Not the same
+// person" is hidden on this device (until a new contact matches it).
 
 import * as React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Text, TouchableRipple } from "react-native-paper";
 import { useNavigation } from "@react-navigation/native";
+import { useDispatch, useSelector } from "react-redux";
 
 import { useCredentials } from "../credentials";
+import { StoreState } from "../store";
+import { setSettings } from "../store/actions";
 import { useSyncGate } from "../SyncGate";
 import LoadingIndicator from "../widgets/LoadingIndicator";
 import { fonts, useTheme } from "../theme";
@@ -17,6 +21,7 @@ import * as C from "../constants";
 import { ContactType } from "./pim-types";
 import { usePimCollections, usePimItems } from "./data";
 import { EmptyState } from "./widgets";
+import { Button } from "./Dialogs";
 import { DateFormats, useDateFormats } from "./format";
 import { contactFields } from "./historyFields";
 import { DuplicateGroup, DuplicateKind, findDuplicates } from "./duplicates";
@@ -52,7 +57,7 @@ function rowsOf(contacts: ContactType[], fmt: DateFormats) {
   });
 }
 
-function Group(props: { group: DuplicateGroup }) {
+function Group(props: { group: DuplicateGroup, onDismiss: () => void }) {
   const theme = useTheme();
   const navigation = useNavigation<any>();
   const fmt = useDateFormats();
@@ -98,6 +103,9 @@ function Group(props: { group: DuplicateGroup }) {
           ))}
         </View>
       </ScrollView>
+      <View style={styles.actions}>
+        <Button label="Not the same person" icon="account-cancel-outline" onPress={props.onDismiss} />
+      </View>
     </View>
   );
 }
@@ -106,7 +114,13 @@ export default function ContactDuplicatesScreen() {
   const etebase = useCredentials()!;
   const syncGate = useSyncGate();
   const contacts = usePimItems(etebase, C.contactsType, ContactType.parse);
-  const groups = React.useMemo(() => findDuplicates(contacts ?? []), [contacts]);
+  const dismissed = useSelector((state: StoreState) => state.settings.dismissedDuplicates);
+  const dispatch = useDispatch();
+  const groups = React.useMemo(() => findDuplicates(contacts ?? [], dismissed), [contacts, dismissed]);
+
+  function dismiss(group: DuplicateGroup) {
+    dispatch(setSettings({ dismissedDuplicates: [...dismissed ?? [], group.contacts.map((x) => x.uid)] }) as any);
+  }
 
   if (syncGate) {
     return syncGate;
@@ -121,7 +135,7 @@ export default function ContactDuplicatesScreen() {
     <ScrollView>
       <View style={styles.page}>
         {groups.map((group) => (
-          <Group key={group.contacts.map((x) => `${x.collectionUid}/${x.itemUid}`).join(" ")} group={group} />
+          <Group key={group.contacts.map((x) => `${x.collectionUid}/${x.itemUid}`).join(" ")} group={group} onDismiss={() => dismiss(group)} />
         ))}
       </View>
     </ScrollView>
@@ -135,6 +149,10 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     padding: 20,
     gap: 16,
+  },
+  actions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
   },
   card: {
     borderWidth: 1,

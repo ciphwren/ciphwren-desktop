@@ -54,6 +54,34 @@ run(async () => {
   check("an email only one has is marked too", /differs/i.test(await row("Email").innerText()), await row("Email").innerText());
   check("the same organisation isn't marked", (await row("Organisation").innerText()).includes("Acme") && !/differs/i.test(await row("Organisation").innerText()), await row("Organisation").innerText());
 
+  // "Not the same person": the group is hidden on this device, also after a reload, until a new
+  // contact matches it
+  const groupWith = (name) => group.filter({ hasText: name });
+  await addContact(etebase, col, `eva-${n}`, `FN:Eva ${n}`, `EMAIL:eva${n}@example.invalid`);
+  await addContact(etebase, col, `eb-${n}`, `FN:Eva B ${n}`, `EMAIL:EVA${n}@example.invalid`);
+  await sideRow("Contacts").click(); await wait(1500);
+  await A.sync();
+  await entry().first().click(); await wait(2500);
+  check("another pair is another group", await group.count() === 2, await A.text());
+  await groupWith(`Maria Papadopoulou ${n}`).getByRole("button", { name: "Not the same person" }).click(); await wait(1500);
+  check("not the same person hides the group", await group.count() === 1 && await groupWith(`Eva B ${n}`).count() === 1 &&
+    await groupWith(`Maria Papadopoulou ${n}`).count() === 0, await A.text());
+  await sideRow("Contacts").click(); await wait(1500);
+  check("and the possible duplicates count leaves it out", (await entry().first().innerText()).includes("Possible duplicates (1)"), await A.text());
+  await p.reload(); await wait(6000);
+  check("still left out after a reload", await entry().count() === 1 && (await entry().first().innerText()).includes("Possible duplicates (1)"), await A.text());
+  await entry().first().click(); await wait(2500);
+  check("and still hidden on the duplicates screen", await group.count() === 1 && await groupWith(`Maria Papadopoulou ${n}`).count() === 0, await A.text());
+
+  await addContact(etebase, col, `mpp-${n}`, `FN:Maria P. ${n}`, "TEL:+30 210 111 1111");
+  await sideRow("Contacts").click(); await wait(1500);
+  await A.sync();
+  check("a new matching contact counts again", (await entry().first().innerText()).includes("Possible duplicates (2)"), await A.text());
+  await entry().first().click(); await wait(2500);
+  const back = groupWith(`Maria Papadopoulou ${n}`);
+  check("and brings the group back, with it", await group.count() === 2 && await back.count() === 1 &&
+    (await back.first().innerText()).includes(`Maria P. ${n}`) && (await back.first().innerText()).includes(`M. Papadopoulou ${n}`), await A.text());
+
   await b.close();
   await etebase.logout();
 });
