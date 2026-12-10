@@ -5,7 +5,8 @@
 // by side, one row per field, the rows whose values differ marked. A group said to be "Not the same
 // person" is hidden on this device (until a new contact matches it). Merging them keeps one (with every
 // value of all of them, and the picked value of each field that differs) and deletes the others; a
-// contact can be left out of it.
+// contact can be left out of it. The merge is written when its message with Undo goes away (see
+// pendingDeletes.tsx), the contacts shown as merged meanwhile.
 
 import * as React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
@@ -22,7 +23,8 @@ import LoadingIndicator from "../widgets/LoadingIndicator";
 import { fonts, useTheme } from "../theme";
 import * as C from "../constants";
 import { ContactType } from "./pim-types";
-import { usePimCollections, usePimItems, writeMerge } from "./data";
+import { usePimCollections, usePimItems } from "./data";
+import { mergeLater, useMergedContacts } from "../pendingDeletes";
 import { EmptyState, OptionPicker } from "./widgets";
 import { Button } from "./Dialogs";
 import { DateFormats, useDateFormats } from "./format";
@@ -120,8 +122,8 @@ function Group(props: { group: DuplicateGroup, onDismiss: () => void }) {
   async function merge() {
     setMerging(true);
     try {
-      await writeMerge(etebase, mergeContacts(contacts, choices));
-      dispatch(pushMessage({ message: `${merged.length} contacts merged`, severity: "success" }) as any);
+      // (written when the message with Undo goes away; meanwhile they're shown as merged)
+      await mergeLater(etebase, mergeContacts(contacts, choices));
     } catch (e) {
       dispatch(pushMessage({ message: `The contacts couldn't be merged: ${(e as Error).message}`, severity: "error" }) as any);
     }
@@ -210,7 +212,7 @@ function Group(props: { group: DuplicateGroup, onDismiss: () => void }) {
 export default function ContactDuplicatesScreen() {
   const etebase = useCredentials()!;
   const syncGate = useSyncGate();
-  const contacts = usePimItems(etebase, C.contactsType, ContactType.parse);
+  const contacts = useMergedContacts(usePimItems(etebase, C.contactsType, ContactType.parse));
   const dismissed = useSelector((state: StoreState) => state.settings.dismissedDuplicates);
   const dispatch = useDispatch();
   const groups = React.useMemo(() => findDuplicates(contacts ?? [], dismissed), [contacts, dismissed]);

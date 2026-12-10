@@ -260,3 +260,21 @@ test("a contact left out of the merge stays as it is", () => {
   assert.deepEqual(valuesOf(kept, "x-own"), []);
   assert.deepEqual(mergePicks([a, b, c], { leftOut: ["book/item-c"] }), []);
 });
+
+// While a merge waits for its Undo, the contacts are shown as they'll be once it's written
+const { mergedView } = require("../src/pim/duplicates");
+
+test("while a merge waits, the merged-away contacts are gone and the one that stays is merged", () => {
+  const a = stored("a", "Anna", "20200101T000000Z", "TEL:+30 210 1111111");
+  const b = stored("b", "Anna", "20240101T000000Z", "TEL:+30 697 1234567");
+  const c = stored("c", "Anna", "20250101T000000Z", "TEL:+30 699 0000000", "EMAIL:anna@example.com");
+  const d = stored("d", "Bob", undefined, "TEL:+30 210 2222222");
+  const result = mergeContacts([a, b, c], { leftOut: ["book/item-c"] });
+  const shown = mergedView([a, b, c, d], result);
+  assert.deepEqual(shown.map((x) => [x.uid, x.collectionUid, x.itemUid]), [["b", "book", "item-b"], ["c", "book", "item-c"], ["d", "book", "item-d"]]);
+  assert.deepEqual(valuesOf(shown[0], "tel"), ["+30 697 1234567", "+30 210 1111111"]);
+  assert.equal(shown[1], c);
+  // (the ones left out are still suggested with the merged one)
+  assert.deepEqual(found(shown), [{ kind: "name", uids: ["b", "c"] }]);
+  assert.equal(mergedView([a, b], undefined).length, 2);
+});

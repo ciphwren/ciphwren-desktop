@@ -10,6 +10,7 @@ import * as Etebase from "etebase";
 import * as actions from "./actions";
 import { LogLevel } from "../logging";
 import { FontFamilyKey } from "../helpers";
+import { MergeResult } from "../pim/duplicates";
 
 interface BaseModel {
   uid: string;
@@ -393,10 +394,12 @@ export const messagesReducer = handleActions(
   List([])
 );
 
-// The notes or bookmarks deleted a moment ago ("colUid/itemUid"), and which of the two they are
+// The notes or bookmarks deleted a moment ago ("colUid/itemUid"), and which of the two they are; or a
+// merge of contacts done a moment ago (the items are the contacts merged away), with what it writes
 export interface PendingDeletes {
-  what: "note" | "bookmark";
+  what: "note" | "bookmark" | "merge";
   items: string[];
+  merge?: MergeResult;
 }
 
 // (not saved: when the app is closed before they're deleted, they stay)

@@ -383,3 +383,28 @@ export function mergeContacts(contacts: ContactType[], choices: MergeChoices): M
     groups: [],
   };
 }
+
+// The contacts as they are once a merge waiting for its Undo is written (see pendingDeletes.tsx): the
+// merged-away ones left out, the one that stays (and the changed groups) as they'll be. Ones not among
+// the contacts (e.g. moved to another address book) are added.
+export function mergedView(contacts: ContactType[], merge: MergeResult | undefined): ContactType[] {
+  if (!merge) {
+    return contacts;
+  }
+  const keyOf = (x: MergeItem) => `${x.colUid}/${x.itemUid}`;
+  const deleted = new Set(merge.deleted.map(keyOf));
+  // (a kept contact without vCard isn't changed)
+  const changed = new Map([merge.kept, ...merge.groups].filter((x) => x.vcard !== undefined).map((x) => [keyOf(x), x]));
+  const parsed = (x: MergeItem & { vcard: string }) => {
+    const ret = ContactType.parse(x.vcard);
+    ret.collectionUid = x.colUid;
+    ret.itemUid = x.itemUid;
+    return ret;
+  };
+  const ret = contacts.filter((x) => !deleted.has(contactKey(x))).map((x) => {
+    const item = changed.get(contactKey(x));
+    changed.delete(contactKey(x));
+    return (item) ? parsed(item) : x;
+  });
+  return [...ret, ...[...changed.values()].map(parsed)];
+}

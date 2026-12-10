@@ -68,11 +68,13 @@ run(async () => {
   await leaveOut(`A. Lima ${n}`); await wait(500);
   await merge.click();
 
+  // (it's written when the message with Undo goes away, after 8 seconds: see merge-undo.js)
+  await wait(10000);
   let items;
   const merged = await waitFor(async () => {
     items = await serverItems(etebase, col);
     return items[older.uid]?.deleted;
-  }, 30);
+  }, 20);
   check("the other contact is deleted on the server", merged, JSON.stringify(items, null, 1));
   const kept = items[newer.uid] ?? {};
   check("the one that stays keeps its UID and has both numbers", !kept.deleted && kept.content.includes(`UID:ana-b-${n}`) &&

@@ -27,6 +27,7 @@ import { addDays, contactBirthday, initials, startOfDay, useOccurrences } from "
 import { formatDue } from "./TasksScreen";
 import { formatRange } from "./CalendarParts";
 import { findDuplicates } from "./duplicates";
+import { useMergedContacts } from "../pendingDeletes";
 
 export function contactName(contact: ContactType) {
   return contact.fn?.trim() || "(no name)";
@@ -255,7 +256,8 @@ export default function ContactsScreen() {
   const syncGate = useSyncGate();
   const wide = useWindowDimensions().width >= 1100;
   const books = usePimCollections(C.contactsType);
-  const contacts = usePimItems(etebase, C.contactsType, ContactType.parse);
+  // (shown as merged while a merge waits for its Undo)
+  const contacts = useMergedContacts(usePimItems(etebase, C.contactsType, ContactType.parse));
   const filter = useSelector((state: StoreState) => state.settings.contactsFilter) ?? null;
   const [query, setQuery] = React.useState("");
   const [selected, setSelected] = React.useState<string>();
@@ -396,7 +398,7 @@ export function ContactScreen(props: { route: RouteProp<RootStackParamList, "Con
   const { colUid, itemUid } = props.route.params;
   const navigation = useNavigation<any>();
   const etebase = useCredentials()!;
-  const contacts = usePimItems(etebase, C.contactsType, ContactType.parse);
+  const contacts = useMergedContacts(usePimItems(etebase, C.contactsType, ContactType.parse));
   const contact = contacts?.find((x) => (x.collectionUid === colUid) && (x.itemUid === itemUid));
 
   React.useEffect(() => {
