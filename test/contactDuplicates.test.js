@@ -89,6 +89,26 @@ test("imported contacts that share a phone or email with one already there are c
   assert.deepEqual(possiblyThere(imported, []), []);
 });
 
+test("a group dismissed as not the same person is no longer suggested", () => {
+  const contacts = [
+    vcard("a", "Anna", "TEL:+30 210 1111111"),
+    vcard("b", "Anna B", "TEL:2101111111"),
+    vcard("e1", "Eva", "EMAIL:eva@example.com"),
+    vcard("e2", "Eva B", "EMAIL:eva@example.com"),
+  ];
+  assert.deepEqual(found(contacts, [["b", "a"]]), [{ kind: "email", uids: ["e1", "e2"] }]);
+  // (members dismissed in different sets are still suggested together)
+  assert.deepEqual(found(contacts, [["a", "e1"], ["b", "e2"]]).length, 2);
+});
+
+test("a new matching contact brings a dismissed group back, with it", () => {
+  assert.deepEqual(found([
+    vcard("a", "Anna", "TEL:+30 210 1111111"),
+    vcard("b", "Anna B", "TEL:2101111111"),
+    vcard("c", "A. B.", "TEL:210 111 1111"),
+  ], [["a", "b"]]), [{ kind: "phone", uids: ["a", "b", "c"] }]);
+});
+
 test("names match ignoring Greek accents, case, extra spaces and word order", () => {
   assert.deepEqual(found([
     vcard("a", "Μαρία Παπαδοπούλου"),
