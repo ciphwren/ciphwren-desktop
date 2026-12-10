@@ -67,3 +67,38 @@ test("separate groups stay apart, phone and email groups before others", () => {
     vcard("p2", "Paul B", "TEL:+30 697 123 4567"),
   ]), [{ kind: "email", uids: ["e1", "e2"] }, { kind: "phone", uids: ["p1", "p2"] }]);
 });
+
+test("names match ignoring Greek accents, case, extra spaces and word order", () => {
+  assert.deepEqual(found([
+    vcard("a", "Μαρία Παπαδοπούλου"),
+    vcard("b", "  παπαδοπουλου   ΜΑΡΙΑ "),
+    vcard("c", "Maria Papadopoulou"),
+    vcard("d", "Papadopoulou  maria"),
+  ]), [{ kind: "name", uids: ["a", "b"] }, { kind: "name", uids: ["c", "d"] }]);
+});
+
+test("without FN, the structured name is compared", () => {
+  const noFn = (uid, n) => ContactType.parse(
+    ["BEGIN:VCARD", "VERSION:4.0", `UID:${uid}`, `N:${n}`, "END:VCARD", ""].join("\r\n"));
+  assert.deepEqual(found([
+    noFn("a", "Papadopoulou;Maria;;;"),
+    vcard("b", "Maria Papadopoulou"),
+  ]), [{ kind: "name", uids: ["a", "b"] }]);
+});
+
+test("a same-name-only group is weak and listed after strong groups", () => {
+  assert.deepEqual(found([
+    vcard("n1", "Nikos K"),
+    vcard("n2", "nikos k"),
+    vcard("p1", "Paul", "TEL:6971234567"),
+    vcard("p2", "Paul B", "TEL:+30 697 123 4567"),
+  ]), [{ kind: "phone", uids: ["p1", "p2"] }, { kind: "name", uids: ["n1", "n2"] }]);
+});
+
+test("a group linked by name and by phone is strong", () => {
+  assert.deepEqual(found([
+    vcard("a", "Anna K", "TEL:6971234567"),
+    vcard("b", "Anna Kowalski", "TEL:+30 697 123 4567"),
+    vcard("c", "anna kowalski"),
+  ]), [{ kind: "phone", uids: ["a", "b", "c"] }]);
+});

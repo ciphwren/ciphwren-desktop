@@ -54,6 +54,20 @@ run(async () => {
   check("an email only one has is marked too", /differs/i.test(await row("Email").innerText()), await row("Email").innerText());
   check("the same organisation isn't marked", (await row("Organisation").innerText()).includes("Acme") && !/differs/i.test(await row("Organisation").innerText()), await row("Organisation").innerText());
 
+
+  // Two contacts with only the name in common (accents, case, word order): a weaker group, below
+  await addContact(etebase, col, `eleni-${n}`, `FN:Ελένη Κ${n}`, "TEL:+30 210 5555555");
+  await addContact(etebase, col, `eleni2-${n}`, `FN:κ${n}  ΕΛΕΝΗ`, `EMAIL:eleni${n}@example.invalid`);
+  await sideRow("Contacts").click(); await wait(2000);
+  await A.sync();
+  check("the entry counts both groups", (await entry().first().innerText()).includes("Possible duplicates (2)"), await A.text());
+  await entry().first().click(); await wait(2500);
+  check("there are two groups", await group.count() === 2, await A.text());
+  const second = await group.nth(1).innerText();
+  check("the phone group comes first", /same phone/i.test(await group.first().innerText()), await group.first().innerText());
+  check("the same-name group is below it, marked same name", /same name/i.test(second) &&
+    second.includes(`Ελένη Κ${n}`) && second.includes("ΕΛΕΝΗ"), second);
+
   await b.close();
   await etebase.logout();
 });
