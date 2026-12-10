@@ -54,6 +54,20 @@ run(async () => {
   check("an email only one has is marked too", /differs/i.test(await row("Email").innerText()), await row("Email").innerText());
   check("the same organisation isn't marked", (await row("Organisation").innerText()).includes("Acme") && !/differs/i.test(await row("Organisation").innerText()), await row("Organisation").innerText());
 
+
+  // Two contacts with only the name in common (accents, case, word order): a weaker group, below
+  await addContact(etebase, col, `eleni-${n}`, `FN:Ελένη Κ${n}`, "TEL:+30 210 5555555");
+  await addContact(etebase, col, `eleni2-${n}`, `FN:κ${n}  ΕΛΕΝΗ`, `EMAIL:eleni${n}@example.invalid`);
+  await sideRow("Contacts").click(); await wait(2000);
+  await A.sync();
+  check("the entry counts both groups", (await entry().first().innerText()).includes("Possible duplicates (2)"), await A.text());
+  await entry().first().click(); await wait(2500);
+  check("there are two groups", await group.count() === 2, await A.text());
+  const second = await group.nth(1).innerText();
+  check("the phone group comes first", /same phone/i.test(await group.first().innerText()), await group.first().innerText());
+  check("the same-name group is below it, marked same name", /same name/i.test(second) &&
+    second.includes(`Ελένη Κ${n}`) && second.includes("ΕΛΕΝΗ"), second);
+
   // "Not the same person": the group is hidden on this device, also after a reload, until a new
   // contact matches it
   const groupWith = (name) => group.filter({ hasText: name });
@@ -62,24 +76,24 @@ run(async () => {
   await sideRow("Contacts").click(); await wait(1500);
   await A.sync();
   await entry().first().click(); await wait(2500);
-  check("another pair is another group", await group.count() === 2, await A.text());
+  check("another pair is another group", await group.count() === 3, await A.text());
   await groupWith(`Maria Papadopoulou ${n}`).getByRole("button", { name: "Not the same person" }).click(); await wait(1500);
-  check("not the same person hides the group", await group.count() === 1 && await groupWith(`Eva B ${n}`).count() === 1 &&
+  check("not the same person hides the group", await group.count() === 2 && await groupWith(`Eva B ${n}`).count() === 1 &&
     await groupWith(`Maria Papadopoulou ${n}`).count() === 0, await A.text());
   await sideRow("Contacts").click(); await wait(1500);
-  check("and the possible duplicates count leaves it out", (await entry().first().innerText()).includes("Possible duplicates (1)"), await A.text());
+  check("and the possible duplicates count leaves it out", (await entry().first().innerText()).includes("Possible duplicates (2)"), await A.text());
   await p.reload(); await wait(6000);
-  check("still left out after a reload", await entry().count() === 1 && (await entry().first().innerText()).includes("Possible duplicates (1)"), await A.text());
+  check("still left out after a reload", await entry().count() === 1 && (await entry().first().innerText()).includes("Possible duplicates (2)"), await A.text());
   await entry().first().click(); await wait(2500);
-  check("and still hidden on the duplicates screen", await group.count() === 1 && await groupWith(`Maria Papadopoulou ${n}`).count() === 0, await A.text());
+  check("and still hidden on the duplicates screen", await group.count() === 2 && await groupWith(`Maria Papadopoulou ${n}`).count() === 0, await A.text());
 
   await addContact(etebase, col, `mpp-${n}`, `FN:Maria P. ${n}`, "TEL:+30 210 111 1111");
   await sideRow("Contacts").click(); await wait(1500);
   await A.sync();
-  check("a new matching contact counts again", (await entry().first().innerText()).includes("Possible duplicates (2)"), await A.text());
+  check("a new matching contact counts again", (await entry().first().innerText()).includes("Possible duplicates (3)"), await A.text());
   await entry().first().click(); await wait(2500);
   const back = groupWith(`Maria Papadopoulou ${n}`);
-  check("and brings the group back, with it", await group.count() === 2 && await back.count() === 1 &&
+  check("and brings the group back, with it", await group.count() === 3 && await back.count() === 1 &&
     (await back.first().innerText()).includes(`Maria P. ${n}`) && (await back.first().innerText()).includes(`M. Papadopoulou ${n}`), await A.text());
 
   await b.close();
