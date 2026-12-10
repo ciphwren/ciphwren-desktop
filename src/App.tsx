@@ -65,6 +65,7 @@ const rootStackScreens: RootStackScreens = {
   Contacts: "contacts",
   Contact: "contacts/:colUid/:itemUid",
   ContactEdit: "contacts/edit",
+  ContactDuplicates: "contacts/duplicates",
   Bookmarks: "bookmarks",
   SearchAll: "search-all",
   Collections: "settings/collections",

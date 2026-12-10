@@ -36,6 +36,7 @@ const upTargets: { [name in RouteName]?: UpTarget } = {
   TaskEdit: { names: ["Tasks"] },
   Contact: { names: ["Contacts"] },
   ContactEdit: { names: ["Contact", "Contacts"] },
+  ContactDuplicates: { names: ["Contacts"] },
   Settings: { names: [...lists, "Calendar", "Tasks", "Contacts", "Login", "Signup"] },
   // (or back to the notebook it was opened from, to edit it)
   Collections: { names: ["Settings", "CollectionChangelog"] },
