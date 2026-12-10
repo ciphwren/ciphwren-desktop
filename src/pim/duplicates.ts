@@ -32,6 +32,22 @@ export function normalPhone(phone: string) {
   return phone.replace(/\D/g, "").slice(-9);
 }
 
+// A name as it's compared: without accents, in any case, with its words in any order and spacing
+export function normalName(name: string) {
+  return name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+    .split(/\s+/).filter(Boolean).sort().join(" ");
+}
+
+// The name of a contact: its FN, or without one its structured N
+function nameOf(contact: ContactType) {
+  const fn = contact.fn;
+  if (fn?.trim()) {
+    return fn;
+  }
+  const n = contact.comp.getFirstPropertyValue("n");
+  return Array.isArray(n) ? n.flat().join(" ") : String(n ?? "");
+}
+
 function values(contact: ContactType, property: string) {
   return contact.comp.getAllProperties(property).map((prop) => String(prop.getFirstValue() ?? ""));
 }
@@ -41,6 +57,7 @@ function matchKeys(contact: ContactType): { kind: DuplicateKind, key: string }[]
   return [
     ...values(contact, "tel").map((x) => ({ kind: "phone" as const, key: normalPhone(x) })),
     ...values(contact, "email").map((x) => ({ kind: "email" as const, key: normalEmail(x) })),
+    { kind: "name" as const, key: normalName(nameOf(contact)) },
   ].filter((x) => x.key);
 }
 
