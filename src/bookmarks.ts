@@ -10,7 +10,7 @@ import { createSelector } from "reselect";
 
 import * as C from "./constants";
 import { store } from "./store";
-import { CachedCollectionsData, CachedItem, CachedItemsData, PendingDeletes } from "./store/reducers";
+import { CachedCollectionsData, CachedItem, CachedItemsData, PendingDeletes, pendingItems } from "./store/reducers";
 import { shownAsDeleted } from "./store/construct";
 import { saveCollectionLocally, saveItemsLocally } from "./sync/SyncManager";
 import { findItem, loadItem } from "./cached";
@@ -86,7 +86,7 @@ const bookmarkCollectionsSelector = createSelector(
 export const bookmarksSelector = createSelector(
   bookmarkCollectionsSelector,
   (state: CacheState) => state.allCache.items,
-  (state: CacheState) => state.pendingDeletes.items,
+  (state: CacheState) => pendingItems(state.pendingDeletes),
   (cols, items, pending) => shownAsDeleted(items.filter((_x, colUid) => cols.has(colUid)), pending)
 );
 

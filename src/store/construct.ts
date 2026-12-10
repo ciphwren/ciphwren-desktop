@@ -17,7 +17,7 @@ import {
   fetchCount, syncCount, credentials, settingsReducer, syncStatusReducer, lastSyncReducer, connectionReducer, errorsReducer,
   CredentialsData, SyncCollectionsData, SyncGeneralData, ConnectionInfo,
   collections, items, syncCollections, syncItems, syncGeneral, pendingCollections, CachedCollectionsData, CachedItemsData, SyncItemsData, PendingCollectionsData, messagesReducer, Message,
-  pendingDeletesReducer, PendingDeletes, writesRefusedReducer,
+  pendingDeletesReducer, PendingDeletes, pendingItems, writesRefusedReducer,
 } from "./reducers";
 
 export interface StoreState {
@@ -263,6 +263,6 @@ export default function rootReducer(state: any, action: any) {
   if (lastState && (lastState.allCache === next.cache) && Object.keys(next).every((key) => (key === "cache") || (next[key] === lastState[key]))) {
     return lastState;
   }
-  lastState = { ...next, allCache: next.cache, cache: notesView(next.cache, (next.pendingDeletes as PendingDeletes).items) };
+  lastState = { ...next, allCache: next.cache, cache: notesView(next.cache, pendingItems(next.pendingDeletes as PendingDeletes)) };
   return lastState;
 }

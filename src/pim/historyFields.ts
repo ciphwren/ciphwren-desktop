@@ -13,6 +13,7 @@ import { contactBirthday, eventAttendees } from "./occurrences";
 import { priorityLabels, priorityOf, repeatName } from "./tasks";
 import { reminderLabel, remindersOf } from "./reminders";
 import { DateFormats } from "./format";
+import { contactValues } from "./contactRows";
 
 export interface Field {
   label: string;
@@ -141,20 +142,8 @@ export function taskFields(content: string, fmt: DateFormats): Field[] | undefin
 
 // The values of a property of a contact (e.g. each of their phone numbers), with their types after
 // them, e.g. "+49 30 5550 1377 · mobile"
-function contactValues(contact: ContactType, name: string) {
-  return contact.comp.getAllProperties(name).map((prop) => {
-    let value = prop.getFirstValue();
-    if (Array.isArray(value)) {
-      // (e.g. addresses: post office box, extended, street, city, region, code, country)
-      value = value.filter((x) => x).join(", ");
-    } else if (value && (typeof value === "object")) {
-      value = value.toString();
-    }
-    const text = String(value ?? "").replace(/^tel:/, "").trim();
-    let type = prop.getParameter("type");
-    type = (Array.isArray(type)) ? type.join(", ") : type;
-    return (text && type) ? `${text} · ${String(type).toLowerCase()}` : text;
-  }).filter((x) => x);
+function typedValues(contact: ContactType, name: string) {
+  return contactValues(contact, name).map((x) => (x.type) ? `${x.value} · ${x.type.toLowerCase()}` : x.value);
 }
 
 export function contactFields(content: string, fmt: DateFormats): Field[] | undefined {
@@ -166,13 +155,13 @@ export function contactFields(content: string, fmt: DateFormats): Field[] | unde
   }
   const ret: Field[] = [{ label: "Name", value: String(contact.fn ?? "").trim() || "(no name)" }];
   const one = (label: string, property: string) => {
-    const values = contactValues(contact, property);
+    const values = typedValues(contact, property);
     if (values.length > 0) {
       ret.push({ label, value: values.join("; ") });
     }
   };
   const list = (label: string, property: string) => {
-    const values = contactValues(contact, property);
+    const values = typedValues(contact, property);
     if (values.length > 0) {
       ret.push({ label, list: values });
     }

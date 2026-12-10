@@ -20,9 +20,12 @@ import { createCollection, Kind, kindOrder, kinds, useCollectionInfos } from "./
 import { acceptedFiles, Destination, Duplicates, ImportFile, isAccepted, KindResult, kindNoun, Parsed, readFiles, runImport } from "./importFiles";
 import { useDateFormats } from "./format";
 import { CollectionPicker } from "./widgets";
+import { entriesOfType, loadPimItems } from "./data";
+import { ContactType } from "./pim-types";
+import { possiblyThere } from "./duplicates";
 import { mono, tint } from "./style";
 import * as Etebase from "etebase";
-import { swatches } from "../constants";
+import { contactsType, swatches } from "../constants";
 import { formatShortcuts } from "../widgets/FormatBar";
 import { useEscape } from "../helpers";
 
@@ -464,6 +467,8 @@ function ImportDialog(props: { colUid?: string, onClose: () => void }) {
   const [previewShown, setPreviewShown] = React.useState(false);
   const [running, setRunning] = React.useState(false);
   const [results, setResults] = React.useState<KindResult[]>();
+  // (how many of the imported contacts may be ones that were there already)
+  const [possible, setPossible] = React.useState(0);
   const [error, setError] = React.useState<string>();
   const [dragging, setDragging] = React.useState(false);
   const dropRef = React.useRef<ViewInstance>(null);
@@ -542,7 +547,14 @@ function ImportDialog(props: { colUid?: string, onClose: () => void }) {
         const name = parsed.files[0].name.replace(/\.[^.]+$/, "");
         destinations[kind] = (where[kind] === "new") ? { newName: name } : { colUid: where[kind]! };
       }
-      setResults(await runImport(etebase, parsed, destinations, duplicates));
+      // The contacts there before, in all address books, to tell which imported ones may be the same
+      // people (the ones given a new UID: not there by their UID, or imported as copies)
+      const before = (destinations.contacts) ? await loadPimItems(etebase, entriesOfType(store.getState(), contactsType), ContactType.parse) : [];
+      const imported = await runImport(etebase, parsed, destinations, duplicates);
+      const uids = new Set(before.map((x) => x.uid));
+      const added = (destinations.contacts) ? parsed.entries.contacts.filter((x) => !uids.has(x.uid) || (duplicates === "copy")).map((x) => ContactType.parse(x.content)) : [];
+      setPossible(possiblyThere(added, before).length);
+      setResults(imported);
       setStep("done");
     } catch (e) {
       setError((e as Error).message);
@@ -747,6 +759,16 @@ function ImportDialog(props: { colUid?: string, onClose: () => void }) {
                 <Text style={{ fontFamily: mono, fontSize: 13, color: (x.muted) ? theme.colors.textMuted : theme.colors.text }}>{x.count}</Text>
               </View>
             ))}
+            {(possible > 0) && (
+              <View style={[styles.summaryRow, { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.border }]} testID="import-possible-duplicates">
+                <MaterialCommunityIcons name="account-multiple-outline" size={16} color={theme.colors.textSecondary} />
+                <Text style={{ flex: 1, color: theme.colors.text }}>{possible} possibly already there</Text>
+                <Text accessibilityRole="link" onPress={() => {
+                  props.onClose();
+                  navigation.navigate("Root", { screen: "ContactDuplicates" });
+                }} style={{ fontSize: 13, color: theme.colors.accentText }}>Show possible duplicates</Text>
+              </View>
+            )}
             {(parsed.unreadable.length > 0) && (
               <View style={[styles.summaryRow, { alignItems: "flex-start", borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.border, backgroundColor: tint(theme.colors.warning, 0.08) }]}>
                 <MaterialCommunityIcons name="alert-outline" size={16} color={theme.colors.warning} style={{ marginTop: 2 }} />

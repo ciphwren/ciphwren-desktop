@@ -266,6 +266,44 @@ export function CollectionPicker(props: { collections: PimCollection[], value: s
   );
 }
 
+// Choosing one of a few values (e.g. the type of a phone number), in a menu
+export function OptionPicker(props: { options: { value: string, label: string }[], value: string, onChange: (value: string) => void, label: string, style?: StyleProp<ViewStyle> }) {
+  const theme = useTheme();
+  const [visible, setVisible] = React.useState(false);
+  const current = props.options.find((x) => x.value === props.value)?.label ?? props.value;
+  return (
+    <Menu
+      visible={visible}
+      onDismiss={() => setVisible(false)}
+      anchor={(
+        <TouchableRipple
+          accessibilityRole="button"
+          accessibilityLabel={`${props.label}: ${current}`}
+          onPress={() => setVisible(true)}
+          style={[styles.input, styles.picker, { borderColor: theme.colors.border, backgroundColor: theme.colors.surface }, props.style]}
+        >
+          <View style={styles.pickerInner}>
+            <Text numberOfLines={1} style={{ flex: 1, color: theme.colors.text }}>{current}</Text>
+            <MaterialCommunityIcons name="chevron-down" size={18} color={theme.colors.textMuted} />
+          </View>
+        </TouchableRipple>
+      )}
+    >
+      {props.options.map((x) => (
+        <MenuItem
+          key={x.value}
+          title={x.label}
+          active={x.value === props.value}
+          onPress={() => {
+            setVisible(false);
+            props.onChange(x.value);
+          }}
+        />
+      ))}
+    </Menu>
+  );
+}
+
 export function EmptyState(props: { icon: string, title: string, text?: string, action?: React.ReactNode }) {
   const theme = useTheme();
   return (

@@ -2,6 +2,9 @@
 *NOTE:* may be removed in the future in favor of the fastlane changelog.
 
 ## Unreleased
+* The contact editor shows and edits every phone number, email and address of a contact, each with its type (it showed only the first phone and email)
+* Possible duplicate contacts: contacts that share a phone number or an email, or have the same name, are listed together above the contacts, side by side, and can be merged into one that keeps every value of all of them (with Undo), or marked "Not the same person"
+* Importing a `.vcf` says how many of its contacts may already be there, with a link to the possible duplicates
 * The source code link points at the new home of the project, github.com/ciphwren/ciphwren-desktop
 * Logging out while a note is open no longer ends on the "Something went wrong!" screen
 * Keyboard shortcuts for the formatting bar in the note editor (Ctrl+B bold, Ctrl+I italic, …), and "`" puts the selected text in code

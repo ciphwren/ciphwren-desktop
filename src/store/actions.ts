@@ -288,8 +288,8 @@ export const popMessage = createAction(
   }
 );
 
-// The notes or bookmarks deleted a moment ago, as "colUid/itemUid": hidden at once, and deleted when
-// the message with Undo goes away (see pendingDeletes.tsx)
+// The notes or bookmarks deleted a moment ago (hidden at once), or the contacts merged a moment ago
+// (shown as merged): written when the message with Undo goes away (see pendingDeletes.tsx)
 export const setPendingDeletes = createAction(
   "SET_PENDING_DELETES",
   (pending: PendingDeletes) => {

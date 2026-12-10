@@ -14,8 +14,9 @@ import { store, StoreState } from "../store";
 import { CachedCollection, CachedCollectionsData, CachedItem, CachedItemsData } from "../store/reducers";
 import { pushMessage } from "../store/actions";
 import { saveItemsLocally } from "../sync/SyncManager";
-import { findItem, loadCollection } from "../cached";
-import { PimType } from "./pim-types";
+import { findItem, loadCollection, loadItem } from "../cached";
+import { ContactType, PimType } from "./pim-types";
+import { MergeItem, MergeResult, mergeWrites } from "./duplicates";
 import { defaultColor } from "../constants";
 
 export interface PimCollection {
@@ -211,4 +212,65 @@ export async function deletePimItem(etebase: Etebase.Account, item: PimType) {
   eteItem.setMeta({ ...eteItem.getMeta(), mtime: (new Date()).getTime() });
   eteItem.delete(true);
   await saveItemsLocally(etebase, col, itemMgr, [eteItem]);
+}
+
+// Readies a merge of contacts to wait for its Undo: a kept contact moved to another address book is
+// made there as a new item now (only saved with the rest of the merge), so that while it waits it's
+// shown as the item it'll be, and the screens link to that one
+export async function prepareMerge(etebase: Etebase.Account, merge: MergeResult): Promise<MergeResult> {
+  const { kept } = merge;
+  if (!kept.vcard || (kept.book === kept.collectionUid)) {
+    return merge;
+  }
+  const { itemMgr } = loadCollection(etebase, kept.book);
+  const item = await itemMgr.create({ name: ContactType.parse(kept.vcard).uid, mtime: (new Date()).getTime() }, kept.vcard);
+  return { ...merge, kept: { ...kept, moved: { itemUid: item.uid, cache: Etebase.toBase64(itemMgr.cacheSave(item)) } } };
+}
+
+// Writes a merge of contacts (see mergeContacts and prepareMerge): the kept contact changed (moved to
+// its address book when that's another; not written when it's in a read-only one), the contact groups
+// changed with it, and the others deleted. All of it is made ready first (what can fail: an address
+// book or the contact that stays gone from the device meanwhile, encrypting), so a merge that fails
+// there writes nothing; then it's saved as one change of each address book, the merged contact's
+// first and the ones only deleting last, so that even when saving one of several fails, contacts are
+// there twice rather than lost.
+export async function writeMerge(etebase: Etebase.Account, merge: MergeResult) {
+  const mtime = (new Date()).getTime();
+  const changes = new Map<string, { col: Etebase.Collection, itemMgr: Etebase.ItemManager, items: Etebase.Item[] }>();
+  const changesOf = (colUid: string) => {
+    const ret = changes.get(colUid) ?? { ...loadCollection(etebase, colUid), items: [] as Etebase.Item[] };
+    changes.set(colUid, ret);
+    return ret;
+  };
+  const deleted: MergeItem[] = [...merge.deleted];
+  for (const { from, to, vcard } of mergeWrites(merge)) {
+    let item: Etebase.Item | undefined;
+    if (from.collectionUid !== to.collectionUid) {
+      const { moved } = merge.kept;
+      const { itemMgr } = changesOf(to.collectionUid);
+      item = (moved) ? itemMgr.cacheLoad(Etebase.fromBase64(moved.cache)) :
+        await itemMgr.create({ name: ContactType.parse(vcard).uid, mtime }, vcard);
+      deleted.push(from);
+    } else {
+      // (the contact that stays has to be there; a contact group deleted meanwhile needs no change)
+      item = (from === merge.kept) ? loadItem(etebase, from.collectionUid, from.itemUid).item : findItem(etebase, from.collectionUid, from.itemUid)?.item;
+      if (!item) {
+        continue;
+      }
+      await item.setContent(vcard);
+    }
+    item.setMeta({ ...item.getMeta(), mtime });
+    changesOf(to.collectionUid).items.push(item);
+  }
+  for (const { collectionUid, itemUid } of deleted) {
+    const item = findItem(etebase, collectionUid, itemUid)?.item;
+    if (item) {
+      item.setMeta({ ...item.getMeta(), mtime });
+      item.delete(true);
+      changesOf(collectionUid).items.push(item);
+    }
+  }
+  for (const { col, itemMgr, items } of changes.values()) {
+    await saveItemsLocally(etebase, col, itemMgr, items);
+  }
 }

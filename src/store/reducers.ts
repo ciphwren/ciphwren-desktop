@@ -10,6 +10,7 @@ import * as Etebase from "etebase";
 import * as actions from "./actions";
 import { LogLevel } from "../logging";
 import { FontFamilyKey } from "../helpers";
+import { MergeResult } from "../pim/duplicates";
 
 interface BaseModel {
   uid: string;
@@ -393,10 +394,23 @@ export const messagesReducer = handleActions(
   List([])
 );
 
-// The notes or bookmarks deleted a moment ago ("colUid/itemUid"), and which of the two they are
-export interface PendingDeletes {
-  what: "note" | "bookmark";
-  items: string[];
+// The notes or bookmarks deleted a moment ago ("colUid/itemUid"), and which of the two they are; or a
+// merge of contacts done a moment ago, with what it writes. `writing` once it's being written (from
+// then on Undo can't stop it, and it isn't written again).
+export type PendingDeletes = ({ what: "note" | "bookmark", items: string[] } | { what: "merge", merge: MergeResult }) & { writing?: boolean };
+
+export const nothingPending: PendingDeletes = { what: "note", items: [] };
+
+const noItems: string[] = [];
+
+// The notes or bookmarks that wait to be deleted (the same list while they're the same)
+export function pendingItems(pending: PendingDeletes) {
+  return (pending.what === "merge") ? noItems : pending.items;
+}
+
+// Whether nothing waits
+export function isNothingPending(pending: PendingDeletes) {
+  return pending.what !== "merge" && pending.items.length === 0;
 }
 
 // (not saved: when the app is closed before they're deleted, they stay)
@@ -404,7 +418,7 @@ export const pendingDeletesReducer = handleActions(
   {
     [actions.setPendingDeletes.toString()]: (_state: PendingDeletes, action: Action<PendingDeletes>) => action.payload,
   },
-  { what: "note", items: [] } as PendingDeletes
+  nothingPending
 );
 
 // (not saved: the next sync finds out again)
@@ -447,6 +461,9 @@ export interface SettingsType {
   showRepeating: boolean;
   // The contacts that are shown: all of them (null), an address book's ("book:<colUid>"), or a group's ("group:<uid>")
   contactsFilter: string | null;
+  // The possible duplicate contacts said not to be the same person, each group as its contacts' vCard UIDs
+  // (on this device only)
+  dismissedDuplicates?: string[][];
   // The bookmarks that are shown: all of them (null) or a bookmark list's (its uid), and their order
   bookmarksFilter: string | null;
   bookmarksSort: "newest" | "oldest" | "title" | "site";

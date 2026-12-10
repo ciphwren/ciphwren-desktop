@@ -424,8 +424,10 @@ export class ContactType implements PimType {
   public itemUid?: string;
 
 
+  // (with the groups of its properties: ical.js reads "item1.TEL" as a TEL in the group "item1", and
+  // writes it back so, which keeps e.g. the label another app gave a phone number with it)
   public static parse(content: string) {
-    return new ContactType(parseString(content));
+    return new ContactType(new ICAL.Component(ICAL.parse(content)));
   }
 
   constructor(comp: ICAL.Component) {

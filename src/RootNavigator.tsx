@@ -30,6 +30,7 @@ import TasksScreen from "./pim/TasksScreen";
 import TaskEditScreen from "./pim/TaskEditScreen";
 import ContactsScreen, { ContactScreen } from "./pim/ContactsScreen";
 import ContactEditScreen from "./pim/ContactEditScreen";
+import ContactDuplicatesScreen from "./pim/ContactDuplicatesScreen";
 import { AutoSyncButton } from "./components/SyncButton";
 import SearchAllScreen from "./pim/SearchAllScreen";
 import CollectionsScreen from "./pim/CollectionsScreen";
@@ -255,6 +256,11 @@ export default React.memo(function RootNavigator() {
                   <Stack.Screen
                     name="ContactEdit"
                     component={ContactEditScreen}
+                  />
+                  <Stack.Screen
+                    name="ContactDuplicates"
+                    component={ContactDuplicatesScreen}
+                    options={{ title: "Possible duplicates" }}
                   />
                   <Stack.Screen
                     name="Bookmarks"
