@@ -143,3 +143,120 @@ test("a group linked by name and by phone is strong", () => {
     vcard("c", "anna kowalski"),
   ]), [{ kind: "phone", uids: ["a", "b", "c"] }]);
 });
+
+// Merging: the contacts of a group into the one that stays (contacts and choices in, the kept vCard
+// and the items to delete out)
+const { mergeContacts, mergePicks, contactKey } = require("../src/pim/duplicates");
+
+// A contact in an address book (as the app has them), changed at `rev` (e.g. "20240101T000000Z")
+const stored = (uid, name, rev, ...lines) => {
+  const contact = vcard(uid, name, ...((rev) ? [`REV:${rev}`] : []), ...lines);
+  contact.collectionUid = "book";
+  contact.itemUid = `item-${uid}`;
+  return contact;
+};
+const valuesOf = (contact, name) => contact.comp.getAllProperties(name).map((prop) => String(prop.getFirstValue()));
+
+test("a merge keeps every phone and email of all contacts, without repeats, in the most recently changed one", () => {
+  const older = stored("a", "Maria P", "20200101T000000Z", "TEL;TYPE=home:+30 210 1111111", "EMAIL:maria@example.com");
+  const newer = stored("b", "Maria P", "20240101T000000Z", "TEL;TYPE=cell:2101111111", "TEL:+30 697 1234567", "EMAIL:MARIA@example.com");
+  const before = Date.now();
+  const result = mergeContacts([older, newer], {});
+  const kept = ContactType.parse(result.kept.vcard);
+  assert.deepEqual({ colUid: result.kept.colUid, itemUid: result.kept.itemUid }, { colUid: "book", itemUid: "item-b" });
+  assert.equal(kept.uid, "b");
+  assert.deepEqual(valuesOf(kept, "tel"), ["2101111111", "+30 697 1234567"]);
+  // (the type of a repeated value is that of the first)
+  assert.equal(kept.comp.getFirstProperty("tel").getParameter("type"), "cell");
+  assert.deepEqual(valuesOf(kept, "email"), ["MARIA@example.com"]);
+  assert.deepEqual(result.deleted, [{ colUid: "book", itemUid: "item-a" }]);
+  // (changed now)
+  const rev = kept.lastModified.toJSDate().getTime();
+  assert.ok(rev >= before - 1000 && rev <= Date.now() + 1000, String(kept.lastModified));
+});
+
+test("addresses, links, messengers, social profiles, related people and categories are all kept, once", () => {
+  const a = stored("a", "Anna", "20200101T000000Z",
+    "ADR;TYPE=home:;;Main St 1;Athens;;10551;Greece", "URL:https://anna.example.com", "IMPP:xmpp:anna@example.com",
+    "X-SOCIALPROFILE;TYPE=mastodon:https://social.example/@anna", "RELATED;TYPE=spouse:urn:uuid:x", "CATEGORIES:Family,Friends");
+  const b = stored("b", "Anna", "20240101T000000Z",
+    "ADR;TYPE=work:;;main st  1;ATHENS;;10551;Greece", "ADR:;;Office 2;Athens;;10552;Greece", "URL:https://anna.example.org",
+    "IMPP:xmpp:anna@example.com", "RELATED;TYPE=friend:urn:uuid:y", "CATEGORIES:friends,Work");
+  const kept = ContactType.parse(mergeContacts([a, b], {}).kept.vcard);
+  assert.deepEqual(kept.comp.getAllProperties("adr").map((x) => x.getFirstValue()[2]), ["main st  1", "Office 2"]);
+  assert.deepEqual(valuesOf(kept, "url"), ["https://anna.example.org", "https://anna.example.com"]);
+  assert.deepEqual(valuesOf(kept, "impp"), ["xmpp:anna@example.com"]);
+  assert.deepEqual(valuesOf(kept, "x-socialprofile"), ["https://social.example/@anna"]);
+  assert.deepEqual(valuesOf(kept, "related"), ["urn:uuid:y", "urn:uuid:x"]);
+  assert.deepEqual(kept.comp.getAllProperties("categories").map((x) => x.getValues()), [["friends", "Work", "Family"]]);
+});
+
+test("each field that differs gets the most recently changed contact's value, or the picked one", () => {
+  const a = stored("a", "Maria Papadopoulou", "20200101T000000Z", "N:Papadopoulou;Maria;;;", "BDAY:19800502", "ORG:Acme", "TITLE:Engineer", "GENDER:F");
+  const b = stored("b", "M. Papadopoulou", "20240101T000000Z", "BDAY:19800501", "ORG:Acme");
+  const c = stored("c", "Maria P", undefined, "ANNIVERSARY:20100606");
+  const contacts = [a, b, c];
+  const picks = mergePicks(contacts, {});
+  assert.deepEqual(picks.map((x) => ({ field: x.field, keys: x.options.map((y) => y.key), chosen: x.chosen })), [
+    // (a name with or without N is another value)
+    { field: "name", keys: ["book/item-b", "book/item-a", "book/item-c"], chosen: "book/item-b" },
+    { field: "bday", keys: ["book/item-b", "book/item-a"], chosen: "book/item-b" },
+  ]);
+  assert.deepEqual(picks[0].options.map((x) => x.text), ["M. Papadopoulou", "Maria Papadopoulou", "Maria P"]);
+
+  // Fields only one has, or all the same, are kept; the newest values otherwise
+  let kept = ContactType.parse(mergeContacts(contacts, {}).kept.vcard);
+  assert.deepEqual([valuesOf(kept, "fn"), valuesOf(kept, "n"), valuesOf(kept, "bday"), valuesOf(kept, "org"), valuesOf(kept, "title"),
+    valuesOf(kept, "gender"), valuesOf(kept, "anniversary")],
+  [["M. Papadopoulou"], [], ["1980-05-01"], ["Acme"], ["Engineer"], ["F"], ["2010-06-06"]]);
+
+  // Picked: the name of one (FN and N), the birthday of the other, whichever stays
+  const choices = { kept: "book/item-c", picks: { name: "book/item-a", bday: "book/item-a" } };
+  const result = mergeContacts(contacts, choices);
+  kept = ContactType.parse(result.kept.vcard);
+  assert.equal(kept.uid, "c");
+  assert.deepEqual(result.deleted.map((x) => x.itemUid).sort(), ["item-a", "item-b"]);
+  assert.deepEqual([valuesOf(kept, "fn"), kept.comp.getFirstPropertyValue("n"), valuesOf(kept, "bday")],
+    [["Maria Papadopoulou"], ["Papadopoulou", "Maria", "", "", ""], ["1980-05-02"]]);
+  assert.equal(mergePicks(contacts, choices)[0].chosen, "book/item-a");
+});
+
+test("notes are joined, or the picked contact's kept", () => {
+  const a = stored("a", "Anna", "20200101T000000Z", "NOTE:Met at work");
+  const b = stored("b", "Anna", "20240101T000000Z", "NOTE:Likes tea");
+  const c = stored("c", "Anna", "20220101T000000Z", "NOTE:Met at work");
+  assert.deepEqual(valuesOf(ContactType.parse(mergeContacts([a, b, c], {}).kept.vcard), "note"), ["Likes tea\n\nMet at work"]);
+  const pick = mergePicks([a, b, c], {}).find((x) => x.field === "note");
+  assert.deepEqual([pick.options.map((x) => x.key), pick.chosen], [["book/item-b", "book/item-c"], undefined]);
+  assert.deepEqual(valuesOf(ContactType.parse(mergeContacts([a, b, c], { picks: { note: "book/item-a" } }).kept.vcard), "note"), ["Met at work"]);
+});
+
+test("the properties the app doesn't know are kept from every contact, exact repeats once", () => {
+  const a = stored("a", "Anna", "20200101T000000Z", "X-ANDROID-CUSTOM:vnd.android.cursor.item/nickname;Annie", "X-SHARED:1",
+    "NICKNAME:Annie", "item1.TEL:+30 210 1111111", "item1.X-ABLABEL:Office", "item2.EMAIL:anna@example.com", "item2.X-ABLABEL:Old");
+  const b = stored("b", "Anna", "20240101T000000Z", "X-SHARED:1", "X-PHONETIC-FIRST-NAME:Ana",
+    "item1.TEL:+30 697 1234567", "item1.X-ABLABEL:Private", "item2.EMAIL:ANNA@example.com", "item2.X-ABLABEL:New");
+  const kept = ContactType.parse(mergeContacts([a, b], {}).kept.vcard);
+  assert.deepEqual(valuesOf(kept, "x-shared"), ["1"]);
+  assert.deepEqual(valuesOf(kept, "x-phonetic-first-name"), ["Ana"]);
+  assert.deepEqual(valuesOf(kept, "x-android-custom"), ["vnd.android.cursor.item/nickname;Annie"]);
+  assert.deepEqual(valuesOf(kept, "nickname"), ["Annie"]);
+  // Each phone keeps its label (another app's, in a group with it); a repeated email goes with its own
+  const labelled = kept.comp.getAllProperties("tel").map((tel) => [tel.getFirstValue(),
+    kept.comp.getAllProperties("x-ablabel").find((x) => x.getParameter("group") === tel.getParameter("group")).getFirstValue()]);
+  assert.deepEqual(labelled, [["+30 697 1234567", "Private"], ["+30 210 1111111", "Office"]]);
+  assert.deepEqual(valuesOf(kept, "x-ablabel").sort(), ["New", "Office", "Private"]);
+});
+
+test("a contact left out of the merge stays as it is", () => {
+  const a = stored("a", "Anna", "20200101T000000Z", "TEL:+30 210 1111111");
+  const b = stored("b", "Anna", "20240101T000000Z", "TEL:+30 697 1234567");
+  const c = stored("c", "Anna", "20250101T000000Z", "TEL:+30 699 0000000", "X-OWN:c");
+  const result = mergeContacts([a, b, c], { leftOut: ["book/item-c"], kept: "book/item-c" });
+  const kept = ContactType.parse(result.kept.vcard);
+  assert.equal(result.kept.itemUid, "item-b");
+  assert.deepEqual(result.deleted, [{ colUid: "book", itemUid: "item-a" }]);
+  assert.deepEqual(valuesOf(kept, "tel"), ["+30 697 1234567", "+30 210 1111111"]);
+  assert.deepEqual(valuesOf(kept, "x-own"), []);
+  assert.deepEqual(mergePicks([a, b, c], { leftOut: ["book/item-c"] }), []);
+});

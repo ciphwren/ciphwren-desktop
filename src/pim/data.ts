@@ -15,7 +15,8 @@ import { CachedCollection, CachedCollectionsData, CachedItem, CachedItemsData } 
 import { pushMessage } from "../store/actions";
 import { saveItemsLocally } from "../sync/SyncManager";
 import { findItem, loadCollection } from "../cached";
-import { PimType } from "./pim-types";
+import { ContactType, PimType } from "./pim-types";
+import { MergeResult } from "./duplicates";
 import { defaultColor } from "../constants";
 
 export interface PimCollection {
@@ -185,8 +186,8 @@ export async function savePimItem(etebase: Etebase.Account, colUid: string, item
 }
 
 // Deletes several items, as one change per collection
-export async function deletePimItems(etebase: Etebase.Account, items: PimType[]) {
-  const byCollection = new Map<string, PimType[]>();
+export async function deletePimItems(etebase: Etebase.Account, items: Pick<PimType, "collectionUid" | "itemUid">[]) {
+  const byCollection = new Map<string, Pick<PimType, "collectionUid" | "itemUid">[]>();
   for (const item of items) {
     byCollection.set(item.collectionUid!, [...(byCollection.get(item.collectionUid!) ?? []), item]);
   }
@@ -211,4 +212,16 @@ export async function deletePimItem(etebase: Etebase.Account, item: PimType) {
   eteItem.setMeta({ ...eteItem.getMeta(), mtime: (new Date()).getTime() });
   eteItem.delete(true);
   await saveItemsLocally(etebase, col, itemMgr, [eteItem]);
+}
+
+// Writes a merge of contacts (see mergeContacts): the kept contact changed, the contact groups
+// changed with it, and the others deleted
+export async function writeMerge(etebase: Etebase.Account, result: MergeResult) {
+  for (const { colUid, itemUid, vcard } of [result.kept, ...result.groups]) {
+    const contact = ContactType.parse(vcard);
+    contact.collectionUid = colUid;
+    contact.itemUid = itemUid;
+    await savePimItem(etebase, colUid, contact);
+  }
+  await deletePimItems(etebase, result.deleted.map((x) => ({ collectionUid: x.colUid, itemUid: x.itemUid })));
 }

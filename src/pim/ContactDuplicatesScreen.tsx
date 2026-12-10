@@ -3,28 +3,31 @@
 
 // The possible duplicates among the contacts (of all address books): each group with its contacts side
 // by side, one row per field, the rows whose values differ marked. A group said to be "Not the same
-// person" is hidden on this device (until a new contact matches it).
+// person" is hidden on this device (until a new contact matches it). Merging them keeps one (with every
+// value of all of them, and the picked value of each field that differs) and deletes the others; a
+// contact can be left out of it.
 
 import * as React from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { Text, TouchableRipple } from "react-native-paper";
+import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { useNavigation } from "@react-navigation/native";
 import { useDispatch, useSelector } from "react-redux";
 
 import { useCredentials } from "../credentials";
 import { StoreState } from "../store";
-import { setSettings } from "../store/actions";
+import { pushMessage, setSettings } from "../store/actions";
 import { useSyncGate } from "../SyncGate";
 import LoadingIndicator from "../widgets/LoadingIndicator";
 import { fonts, useTheme } from "../theme";
 import * as C from "../constants";
 import { ContactType } from "./pim-types";
-import { usePimCollections, usePimItems } from "./data";
-import { EmptyState } from "./widgets";
+import { usePimCollections, usePimItems, writeMerge } from "./data";
+import { EmptyState, OptionPicker } from "./widgets";
 import { Button } from "./Dialogs";
 import { DateFormats, useDateFormats } from "./format";
 import { contactFields } from "./historyFields";
-import { DuplicateGroup, DuplicateKind, findDuplicates } from "./duplicates";
+import { contactKey, DuplicateGroup, DuplicateKind, findDuplicates, keptContact, mergeContacts, MergeChoices, MergeField, mergePicks } from "./duplicates";
 import { contactName } from "./ContactsScreen";
 import { tint } from "./style";
 
@@ -33,6 +36,38 @@ const kindLabels: { [kind in DuplicateKind]: string } = {
   email: "Same email",
   name: "Same name",
 };
+
+const fieldLabels: { [field in MergeField]: string } = {
+  name: "Name",
+  bday: "Birthday",
+  anniversary: "Anniversary",
+  org: "Organisation",
+  title: "Job title",
+  photo: "Photo",
+  gender: "Gender",
+  note: "Note",
+};
+
+function Toggle(props: { role: "checkbox" | "radio", label: string, text: string, checked: boolean, disabled?: boolean, onPress: () => void }) {
+  const theme = useTheme();
+  const icon = (props.role === "radio") ? ((props.checked) ? "radiobox-marked" : "radiobox-blank") : ((props.checked) ? "checkbox-marked" : "checkbox-blank-outline");
+  return (
+    <TouchableRipple
+      accessibilityRole={props.role}
+      accessibilityLabel={props.label}
+      accessibilityState={{ checked: props.checked, disabled: !!props.disabled }}
+      aria-checked={props.checked}
+      disabled={props.disabled}
+      onPress={props.onPress}
+      style={{ borderRadius: 6, paddingVertical: 3, paddingHorizontal: 2, opacity: (props.disabled) ? 0.5 : 1 }}
+    >
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+        <MaterialCommunityIcons name={icon} size={18} color={(props.checked) ? theme.colors.accent : theme.colors.textMuted} />
+        <Text style={{ color: theme.colors.text, fontSize: 13 }}>{props.text}</Text>
+      </View>
+    </TouchableRipple>
+  );
+}
 
 // The rows of a group: each field any of them has (in the order the contacts have them), with each
 // contact's value of it, and whether they differ
@@ -60,11 +95,38 @@ function rowsOf(contacts: ContactType[], fmt: DateFormats) {
 function Group(props: { group: DuplicateGroup, onDismiss: () => void }) {
   const theme = useTheme();
   const navigation = useNavigation<any>();
+  const dispatch = useDispatch();
+  const etebase = useCredentials()!;
   const fmt = useDateFormats();
   const books = usePimCollections(C.contactsType);
   const { contacts, kind } = props.group;
   const rows = rowsOf(contacts, fmt);
   const changed = tint(theme.colors.changed, 0.12);
+  const [choices, setChoices] = React.useState<MergeChoices>({});
+  const [merging, setMerging] = React.useState(false);
+  const leftOut = choices.leftOut ?? [];
+  const merged = contacts.filter((x) => !leftOut.includes(contactKey(x)));
+  const kept = keptContact(contacts, choices);
+  const picks = mergePicks(contacts, choices);
+  const nameOf = (key: string) => contactName(contacts.find((x) => contactKey(x) === key)!);
+  const reason = (merged.length < 2) ? "Choose at least two contacts to merge." :
+    (new Set(merged.map((x) => x.collectionUid)).size > 1) ? "Only contacts in one address book can be merged: leave out the others." : undefined;
+
+  function toggle(contact: ContactType) {
+    const key = contactKey(contact);
+    setChoices({ ...choices, leftOut: (leftOut.includes(key)) ? leftOut.filter((x) => x !== key) : [...leftOut, key] });
+  }
+
+  async function merge() {
+    setMerging(true);
+    try {
+      await writeMerge(etebase, mergeContacts(contacts, choices));
+      dispatch(pushMessage({ message: `${merged.length} contacts merged`, severity: "success" }) as any);
+    } catch (e) {
+      dispatch(pushMessage({ message: `The contacts couldn't be merged: ${(e as Error).message}`, severity: "error" }) as any);
+    }
+    setMerging(false);
+  }
 
   return (
     <View testID="duplicate-group" style={[styles.card, { backgroundColor: theme.colors.surface, borderColor: theme.colors.border }]}>
@@ -73,20 +135,29 @@ function Group(props: { group: DuplicateGroup, onDismiss: () => void }) {
         <View style={{ flex: 1 }}>
           <View style={styles.row}>
             <View style={styles.label} />
-            {contacts.map((contact) => (
-              <TouchableRipple
-                key={`${contact.collectionUid}/${contact.itemUid}`}
-                accessibilityRole="button"
-                accessibilityLabel={`Contact ${contactName(contact)}`}
-                onPress={() => navigation.navigate("Contact", { colUid: contact.collectionUid, itemUid: contact.itemUid })}
-                style={styles.cell}
-              >
-                <View>
-                  <Text style={{ color: theme.colors.text, fontFamily: fonts.semibold }}>{contactName(contact)}</Text>
-                  <Text style={{ color: theme.colors.textMuted, fontSize: 12 }}>{books.find((x) => x.colUid === contact.collectionUid)?.name}</Text>
+            {contacts.map((contact) => {
+              const included = !leftOut.includes(contactKey(contact));
+              return (
+                <View key={contactKey(contact)} style={[styles.cell, { gap: 4 }]}>
+                  <TouchableRipple
+                    accessibilityRole="button"
+                    accessibilityLabel={`Contact ${contactName(contact)}`}
+                    onPress={() => navigation.navigate("Contact", { colUid: contact.collectionUid, itemUid: contact.itemUid })}
+                    style={{ borderRadius: 6 }}
+                  >
+                    <View>
+                      <Text style={{ color: theme.colors.text, fontFamily: fonts.semibold }}>{contactName(contact)}</Text>
+                      <Text style={{ color: theme.colors.textMuted, fontSize: 12 }}>{books.find((x) => x.colUid === contact.collectionUid)?.name}</Text>
+                    </View>
+                  </TouchableRipple>
+                  <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 12 }}>
+                    <Toggle role="checkbox" label={`Merge ${contactName(contact)}`} text="Merge" checked={included} onPress={() => toggle(contact)} />
+                    <Toggle role="radio" label={`Keep ${contactName(contact)}`} text="Stays" checked={contact === kept} disabled={!included}
+                      onPress={() => setChoices({ ...choices, kept: contactKey(contact) })} />
+                  </View>
                 </View>
-              </TouchableRipple>
-            ))}
+              );
+            })}
           </View>
           {rows.map((row) => (
             <View key={row.label} testID={`duplicate-field-${row.label}`} style={[styles.row, { borderTopColor: theme.colors.divider, borderTopWidth: StyleSheet.hairlineWidth }]}>
@@ -103,8 +174,34 @@ function Group(props: { group: DuplicateGroup, onDismiss: () => void }) {
           ))}
         </View>
       </ScrollView>
+      {picks.length > 0 && (
+        <View style={{ gap: 6 }}>
+          <Text style={{ color: theme.colors.textMuted, fontSize: 13 }}>The merged contact gets:</Text>
+          {picks.map((pick) => {
+            // (each value with whose it is, unless it's their name)
+            const options = pick.options.map((x) => {
+              const value = (x.text.length > 60) ? `${x.text.slice(0, 60)}…` : x.text;
+              return { value: x.key, label: (x.text === nameOf(x.key)) ? value : `${value} (${nameOf(x.key)})` };
+            });
+            return (
+              <View key={pick.field} style={[styles.row, { alignItems: "center" }]}>
+                <Text style={[styles.label, { color: theme.colors.textMuted, fontSize: 13 }]}>{fieldLabels[pick.field]}</Text>
+                <OptionPicker
+                  label={`${fieldLabels[pick.field]} of the merged contact`}
+                  options={(pick.field === "note") ? [{ value: "", label: "All notes, joined" }, ...options] : options}
+                  value={pick.chosen ?? ""}
+                  onChange={(value) => setChoices({ ...choices, picks: { ...choices.picks, [pick.field]: value || undefined } })}
+                  style={{ flex: 1, maxWidth: 480 }}
+                />
+              </View>
+            );
+          })}
+        </View>
+      )}
       <View style={styles.actions}>
+        {reason && <Text style={{ flex: 1, color: theme.colors.textMuted, fontSize: 13 }}>{reason}</Text>}
         <Button label="Not the same person" icon="account-cancel-outline" onPress={props.onDismiss} />
+        <Button label="Merge" icon="call-merge" primary disabled={!!reason || merging} onPress={merge} />
       </View>
     </View>
   );
@@ -153,6 +250,8 @@ const styles = StyleSheet.create({
   actions: {
     flexDirection: "row",
     justifyContent: "flex-end",
+    alignItems: "center",
+    gap: 10,
   },
   card: {
     borderWidth: 1,

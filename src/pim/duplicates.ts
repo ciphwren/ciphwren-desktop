@@ -1,10 +1,13 @@
 // SPDX-FileCopyrightText: © 2019 EteSync Authors
 // SPDX-License-Identifier: GPL-3.0-only
 
-// Possible duplicates: contact items that may be the same person, found by what they share. The
-// rules only (contacts in, groups out), without the app around them.
+// Possible duplicates: contact items that may be the same person, found by what they share, and
+// merging them into one. The rules only (contacts in, groups or a merged vCard out), without the app
+// around them.
 
-import { ContactType } from "./pim-types";
+import ICAL from "ical.js";
+
+import { ContactType, utcNow } from "./pim-types";
 
 // Why contacts are suggested together: a shared phone number or email (strong), or the same name
 // (weak)
@@ -115,4 +118,268 @@ export function findDuplicates(contacts: ContactType[], dismissed: string[][] = 
 export function possiblyThere(imported: ContactType[], existing: ContactType[]): ContactType[] {
   const keys = new Set(existing.filter((x) => !x.group).flatMap((x) => matchKeys(x).map((m) => `${m.kind}:${m.key}`)));
   return imported.filter((x) => !x.group && matchKeys(x).some((m) => keys.has(`${m.kind}:${m.key}`)));
+}
+
+// Merging
+
+// The fields of which a merged contact has one value (of one of the contacts), each as the
+// properties it is; and the notes, which are joined unless one contact's are picked
+export type MergeField = "name" | "bday" | "anniversary" | "org" | "title" | "photo" | "gender" | "note";
+
+const fieldProperties: { [field in MergeField]: string[] } = {
+  name: ["fn", "n"],
+  bday: ["bday"],
+  anniversary: ["anniversary"],
+  org: ["org"],
+  title: ["title"],
+  photo: ["photo"],
+  gender: ["gender"],
+  note: ["note"],
+};
+const mergeFields = Object.keys(fieldProperties) as MergeField[];
+const fieldOf = new Map(mergeFields.flatMap((field) => fieldProperties[field].map((name) => [name, field])));
+// Properties of which a merged contact has every value of all contacts (once)
+const repeatable = ["tel", "email", "adr", "url", "impp", "x-socialprofile", "related", "categories"];
+// Properties that are the kept contact's own (REV and PRODID are set anew)
+const own = ["version", "uid", "rev", "prodid", "kind"];
+
+// What the user chose for a merge: contacts by their contactKey
+export interface MergeChoices {
+  // The contact that stays (by default the most recently changed one); it keeps its UID
+  kept?: string;
+  // The contacts left out of the merge, which stay as they are
+  leftOut?: string[];
+  // Whose value each field gets (by default the most recently changed contact's that has one; the
+  // notes are joined by default)
+  picks?: { [field in MergeField]?: string };
+}
+
+// An item of an address book
+export interface MergeItem {
+  colUid: string;
+  itemUid: string;
+}
+
+// What a merge writes (only vCard text, so it can wait to be written): the kept contact, changed,
+// and the others, deleted
+export interface MergeResult {
+  kept: MergeItem & { vcard: string };
+  deleted: MergeItem[];
+  // Contact groups whose members are changed (none yet)
+  groups: (MergeItem & { vcard: string })[];
+}
+
+// A field that differs between the contacts merged, with the values to pick from (each as the key of
+// the most recently changed contact that has it) and the one chosen (for notes, none: joined)
+export interface MergePick {
+  field: MergeField;
+  options: { key: string, text: string }[];
+  chosen?: string;
+}
+
+// A contact as merge choices name it: its item
+export function contactKey(contact: ContactType) {
+  return `${contact.collectionUid}/${contact.itemUid}`;
+}
+
+const changedAt = (contact: ContactType) => contact.lastModified?.toUnixTime() ?? -Infinity;
+
+// The contacts merged, most recently changed first
+function included(contacts: ContactType[], choices: MergeChoices) {
+  return contacts.filter((x) => !choices.leftOut?.includes(contactKey(x)))
+    .map((contact, i) => ({ contact, i }))
+    .sort((a, b) => (changedAt(b.contact) - changedAt(a.contact)) || (a.i - b.i))
+    .map((x) => x.contact);
+}
+
+// The contact that stays: the chosen one, or the most recently changed one
+export function keptContact(contacts: ContactType[], choices: MergeChoices): ContactType | undefined {
+  const merged = included(contacts, choices);
+  return merged.find((x) => contactKey(x) === choices.kept) ?? merged[0];
+}
+
+// A property as it's written, without its group (which only ties it to others of its contact)
+function ungrouped(prop: ICAL.Property) {
+  const [name, params, ...rest] = prop.toJSON();
+  const { group: _group, ...other } = params;
+  return JSON.stringify([name, other, ...rest]);
+}
+
+function fieldProps(contact: ContactType, field: MergeField) {
+  return contact.comp.getAllProperties().filter((prop) => fieldOf.get(prop.name) === field);
+}
+
+// The text of a value (of a part of an address, which can be a list itself)
+function text(value: unknown): string {
+  if (Array.isArray(value)) {
+    return value.map(text).filter((x) => x).join(", ");
+  }
+  return String(value ?? "").trim();
+}
+
+function fieldText(contact: ContactType, field: MergeField) {
+  if (field === "name") {
+    return nameOf(contact);
+  } else if (field === "photo") {
+    return "Photo";
+  }
+  return fieldProps(contact, field).map((prop) => text(prop.getValues())).join("; ");
+}
+
+// The fields that differ between the contacts merged, with whose value each gets
+export function mergePicks(contacts: ContactType[], choices: MergeChoices): MergePick[] {
+  const merged = included(contacts, choices);
+  const ret: MergePick[] = [];
+  for (const field of mergeFields) {
+    const seen = new Set<string>();
+    const options: MergePick["options"] = [];
+    for (const contact of merged) {
+      const props = fieldProps(contact, field);
+      const value = props.map(ungrouped).join("\n");
+      if (props.length > 0 && !seen.has(value)) {
+        seen.add(value);
+        options.push({ key: contactKey(contact), text: fieldText(contact, field) });
+      }
+    }
+    if (options.length > 1) {
+      const picked = choices.picks?.[field];
+      const chosen = merged.find((x) => (contactKey(x) === picked) && fieldProps(x, field).length > 0);
+      ret.push({ field, options, chosen: (chosen) ? picked : (field === "note") ? undefined : options[0].key });
+    }
+  }
+  return ret;
+}
+
+// A repeatable value as it's compared: phone numbers and emails as they match, others in any case
+// and spacing
+function repeatKey(prop: ICAL.Property) {
+  const value = text(prop.getFirstValue());
+  const phone = (prop.name === "tel") ? normalPhone(value) : "";
+  return `${prop.name}:${phone || ((prop.name === "email") ? normalEmail(value) : value.toLowerCase().replace(/\s+/g, " "))}`;
+}
+
+const versionOf = (comp: ICAL.Component) => String(comp.getFirstPropertyValue("version") ?? "");
+
+// A copy of a property, in another group, for a vCard of the version (a property of a vCard of
+// another version is read again as it's written, so its value is of the kind that version has)
+function copy(prop: ICAL.Property, group: string | undefined, version: string) {
+  const json = JSON.parse(JSON.stringify(prop.toJSON()));
+  json[1].group = group;
+  if (!group) {
+    delete json[1].group;
+  }
+  const from = versionOf(prop.parent!);
+  if (from === version) {
+    return new ICAL.Property(json);
+  }
+  const written = new ICAL.Component(["vcard", [["version", {}, "text", from], json], []]).toString();
+  return ICAL.Component.fromString(written.replace(/^VERSION:.*$/m, `VERSION:${version}`)).getAllProperties()[1];
+}
+
+// Merges contacts into the one that stays (see MergeChoices): it gets every repeatable value of all
+// of them once (with the parameters of the first, the kept contact's first), the picked value of each
+// field that has one, the notes joined (or the picked ones), and every other property of all of them
+// once. It's changed now; the others are deleted.
+export function mergeContacts(contacts: ContactType[], choices: MergeChoices): MergeResult {
+  const kept = keptContact(contacts, choices)!;
+  const merged = [kept, ...included(contacts, choices).filter((x) => x !== kept)];
+  const picks = mergePicks(contacts, choices);
+  // Whose properties each field gets: the picked contact's, or of the one field nobody differs in
+  // (or only one has), the most recently changed one's that has it
+  const source = (field: MergeField) => {
+    const pick = picks.find((x) => x.field === field);
+    if (pick) {
+      return pick.chosen;
+    }
+    return included(contacts, choices).find((x) => fieldProps(x, field).length > 0);
+  };
+  const sources = new Map(mergeFields.map((field) => {
+    const from = source(field);
+    return [field, (typeof from === "string") ? merged.find((x) => contactKey(x) === from) : from];
+  }));
+
+  const comp = new ICAL.Component(["vcard", [], []]);
+  const version = versionOf(kept.comp);
+  // (property groups of the contacts that are another's are renamed, so they don't join)
+  const groups = new Set<string>();
+  const repeats = new Set<string>();
+  const written = new Set<string>();
+  let categories: ICAL.Property | undefined;
+  let notes: ICAL.Property | undefined;
+  for (const contact of merged) {
+    const props = contact.comp.getAllProperties();
+    const renamed = new Map<string, string>();
+    for (const prop of props) {
+      const group = prop.getParameter("group") as string | undefined;
+      if (group && !renamed.has(group.toLowerCase())) {
+        let name = group.toLowerCase();
+        for (let i = 1; groups.has(name); i++) {
+          name = `item${i}`;
+        }
+        groups.add(name);
+        renamed.set(group.toLowerCase(), name);
+      }
+    }
+    const groupOf = (prop: ICAL.Property) => renamed.get(String(prop.getParameter("group") ?? "").toLowerCase());
+    // (a group with a repeated value is left out with it, e.g. the label another app gave it)
+    const dropped = new Set<string>();
+    const values = props.filter((prop) => repeatable.includes(prop.name) && prop.name !== "categories").filter((prop) => {
+      const key = repeatKey(prop);
+      if (repeats.has(key)) {
+        if (groupOf(prop)) {
+          dropped.add(groupOf(prop)!);
+        }
+        return false;
+      }
+      repeats.add(key);
+      return true;
+    });
+
+    for (const prop of props) {
+      const field = fieldOf.get(prop.name);
+      if (field === "note" && !sources.get("note")) {
+        // (the notes joined, once each, as the first note)
+        if (!notes) {
+          const texts = merged.flatMap((x) => fieldProps(x, "note").map((note) => text(note.getFirstValue())));
+          notes = comp.addProperty(copy(prop, undefined, version));
+          notes.setValue(texts.filter((x, i) => x && texts.indexOf(x) === i).join("\n\n"));
+        }
+      } else if (field) {
+        if (sources.get(field) === contact) {
+          comp.addProperty(copy(prop, groupOf(prop), version));
+        }
+      } else if (prop.name === "categories") {
+        // (all categories of all, once each, as the first property)
+        if (!categories) {
+          categories = comp.addProperty(copy(prop, groupOf(prop), version));
+          const all = merged.flatMap((x) => x.comp.getAllProperties("categories").flatMap((y) => y.getValues().map(text)));
+          categories.setValues(all.filter((x, i) => x && all.findIndex((y) => y.toLowerCase() === x.toLowerCase()) === i));
+        }
+      } else if (repeatable.includes(prop.name)) {
+        if (values.includes(prop)) {
+          comp.addProperty(copy(prop, groupOf(prop), version));
+        }
+      } else if (own.includes(prop.name)) {
+        if (contact === kept) {
+          comp.addProperty(copy(prop, groupOf(prop), version));
+        }
+      } else if (!dropped.has(groupOf(prop) ?? "")) {
+        const added = copy(prop, groupOf(prop), version);
+        const line = added.toICALString();
+        if (!written.has(line)) {
+          written.add(line);
+          comp.addProperty(added);
+        }
+      }
+    }
+  }
+  comp.updatePropertyWithValue("prodid", "-//Ciphwren//Ciphwren Desktop//EN");
+  comp.updatePropertyWithValue("rev", utcNow());
+
+  const item = (x: ContactType) => ({ colUid: x.collectionUid!, itemUid: x.itemUid! });
+  return {
+    kept: { ...item(kept), vcard: comp.toString() },
+    deleted: merged.slice(1).map(item),
+    groups: [],
+  };
 }
