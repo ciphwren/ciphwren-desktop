@@ -54,6 +54,15 @@ export default function AboutScreen() {
           </View>
           <Title style={{ textAlign: "center" }}>{C.appName} {version}</Title>
           <Link
+            to={C.website}
+            external
+            renderChild={(props) => (
+              <TouchableRipple {...props}>
+                <Text style={{ textAlign: "center", color: theme.colors.accentText, textDecorationLine: "underline", margin: 10 }}>{C.website}</Text>
+              </TouchableRipple>
+            )}
+          />
+          <Link
             to={C.sourceCode}
             external
             renderChild={(props) => (

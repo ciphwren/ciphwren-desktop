@@ -7,6 +7,13 @@ export const appName = "Ciphwren Desktop";
 export const sourceCode = "https://github.com/ciphwren/ciphwren-desktop";
 export const reportIssue = sourceCode + "/issues";
 
+// The hosted Ciphwren service: its Etebase server is the default one (another can be set under
+// Advanced settings), and accounts on it are made on its dashboard.
+export const defaultServerUrl = "https://api.ciphwren.com/";
+export const website = "https://www.ciphwren.com/";
+export const faq = website + "faq";
+export const signupUrl = "https://app.ciphwren.com/signup";
+
 // In generic mode we don't have anything specific to EteSync's hosted service (app store guidelines)
 export const genericMode = Platform.OS === "ios";
 

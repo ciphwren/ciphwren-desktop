@@ -18,10 +18,12 @@ run(async () => {
   check("the login shows the app's name, Ciphwren Desktop", await has("Ciphwren Desktop") && !(await has("EteSync")), (await p.innerText("body")).slice(0, 200));
   const html = await (await fetch(config.appUrl + "/")).text();
   check("and so does the page's title, before a screen sets its own", html.includes("<title>Ciphwren Desktop</title>"), html.match(/<title>.*?<\/title>/)?.[0]);
-  check("it has no server of its own: one has to be set", await has("No server set") && !(await has("Default")));
+  check("and links the website and its help", (await p.getByRole("link", { name: "Website" }).count() === 1) && (await p.getByRole("link", { name: "Help" }).count() === 1));
+  check("it uses Ciphwren's server unless another is set", await has("Ciphwren (ciphwren.com)") && await vis('input[aria-label="Server URL"]').count() === 0);
   await btn(/^log in$/i).click(); await wait(800);
-  check("empty fields are required, the server too", ((await p.innerText("body")).match(/This field is required/g) ?? []).length === 3);
-  check("and the server's field is opened for it", await vis('input[aria-label="Server URL"]').count() === 1);
+  check("empty fields are required, not the server", ((await p.innerText("body")).match(/This field is required/g) ?? []).length === 2);
+  await vis('[aria-label="Advanced settings"]').click(); await wait(300);
+  check("Advanced settings opens the server's field", await vis('input[aria-label="Server URL"]').count() === 1);
   await vis('input[aria-label="Server URL"]').fill("http://example.com");
   await vis('input[aria-label="Username"]').fill("someone");
   await vis('input[aria-label="Password"]').fill("something");
@@ -36,7 +38,8 @@ run(async () => {
   check("the signup is reached from the login", await has("Create an account") && await has("Already have one?"));
   const username = `auth-${n}`;
   const password = `auth-password-${n}`;
-  await vis('[aria-label="Change the server"]').click(); await wait(300);
+  check("with Ciphwren's server, signing up is on its website", await btn(/^sign up on ciphwren\.com$/i).count() === 1 && await vis('input[aria-label="Email"]').count() === 0);
+  await vis('[aria-label="Advanced settings"]').click(); await wait(300);
   await vis('input[aria-label="Server URL"]').fill(config.serverUrl);
   await vis('input[aria-label="Username"]').fill(username);
   await vis('input[aria-label="Email"]').fill(`${username}@example.invalid`);

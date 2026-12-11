@@ -5,6 +5,7 @@ import * as React from "react";
 import { TextInputInstance, View } from "react-native";
 
 import { validateServerUrl } from "../helpers";
+import * as C from "../constants";
 import { AuthField, PasswordField, PrimaryButton, ServerBox, UsernameField } from "./Auth";
 
 interface FormErrors {
@@ -40,7 +41,7 @@ export default function LoginForm(props: PropsType) {
       errors.password = fieldRequired;
     }
 
-    const serverError = (serverUrl) ? validateServerUrl(serverUrl) : fieldRequired;
+    const serverError = (serverUrl) ? validateServerUrl(serverUrl) : undefined;
     if (serverError) {
       errors.server = serverError;
     }
@@ -50,7 +51,7 @@ export default function LoginForm(props: PropsType) {
       return;
     }
 
-    props.onSubmit(username, password, serverUrl);
+    props.onSubmit(username, password, serverUrl || C.defaultServerUrl);
   }
 
   return (
