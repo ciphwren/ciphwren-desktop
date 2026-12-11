@@ -2,6 +2,9 @@
 *NOTE:* may be removed in the future in favor of the fastlane changelog.
 
 ## Unreleased
+* The app uses the Ciphwren server (api.ciphwren.com) by default; your own server can be set under "Advanced settings" when logging in or signing up
+* Signing up with the default server opens the sign-up page on ciphwren.com (an own server still signs up in the app)
+* Links to the website, www.ciphwren.com, and its FAQ
 * The contact editor shows and edits every phone number, email and address of a contact, each with its type (it showed only the first phone and email)
 * Possible duplicate contacts: contacts that share a phone number or an email, or have the same name, are listed together above the contacts, side by side, and can be merged into one that keeps every value of all of them (with Undo), or marked "Not the same person"
 * Importing a `.vcf` says how many of its contacts may already be there, with a link to the possible duplicates
