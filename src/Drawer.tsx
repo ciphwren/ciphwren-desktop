@@ -27,6 +27,16 @@ import { fonts, useTheme } from "./theme";
 
 export const externalMenuItems = [
   {
+    title: "Website",
+    link: C.website,
+    icon: "web",
+  },
+  {
+    title: "Help",
+    link: C.faq,
+    icon: "help-circle-outline",
+  },
+  {
     title: "Source code",
     link: C.sourceCode,
     icon: "home",

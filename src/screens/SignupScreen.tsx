@@ -5,7 +5,7 @@ import * as React from "react";
 
 import * as Etebase from "etebase";
 
-import { Platform, View, TextInputInstance } from "react-native";
+import { Linking, Platform, View, TextInputInstance } from "react-native";
 import { Text, TouchableRipple } from "react-native-paper";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 
@@ -19,6 +19,7 @@ import { login } from "../store/actions";
 import { enforcePasswordRules, PASSWORD_MIN_LENGTH, validateServerUrl } from "../helpers";
 
 import { useCredentials } from "../credentials";
+import * as C from "../constants";
 import { useNavigation } from "@react-navigation/native";
 import { StackNavigationProp } from "@react-navigation/stack";
 import { RootStackParamList } from "../RootStackParamList";
@@ -80,7 +81,7 @@ export default React.memo(function SignupScreen() {
       }
     }
 
-    const serverError = (serverUrl) ? validateServerUrl(serverUrl) : fieldRequired;
+    const serverError = (serverUrl) ? validateServerUrl(serverUrl) : undefined;
     if (serverError) {
       errors.server = serverError;
     }
@@ -145,64 +146,74 @@ export default React.memo(function SignupScreen() {
       />
       {(errors.general) && <ErrorBox message={errors.general} />}
       <ServerBox verb="Creating your account on" value={server} onChange={setServer} error={errors.server} />
-      <View style={{ gap: 16 }}>
-        <UsernameField value={username} onChangeText={setUsername} error={errors.username} onSubmitEditing={() => emailRef.current?.focus()} />
-        <AuthField label="Email address" error={errors.email}>
-          <AuthInput
-            ref={emailRef}
-            autoCapitalize="none"
-            autoCorrect={false}
-            autoComplete="email"
-            keyboardType="email-address"
-            returnKeyType="next"
-            onSubmitEditing={() => passwordRef.current?.focus()}
-            invalid={!!errors.email}
-            onChangeText={setEmail}
-            accessibilityLabel="Email"
-            value={email}
-          />
-        </AuthField>
-        <View style={{ gap: 8 }}>
-          <AuthField label="Password" error={errors.password}>
-            <PasswordField
-              ref={passwordRef}
-              autoComplete={(Platform.OS === "web") ? "new-password" as any : "password-new"}
-              invalid={!!errors.password}
-              accessibilityLabel="Password"
-              value={password}
-              onChangeText={setPassword}
+      {(!server.trim()) ? (
+        // Accounts on Ciphwren's server are made on its website (the server doesn't take signups itself)
+        <View style={{ gap: 16 }}>
+          <Text style={{ color: theme.colors.textBody }}>
+            Accounts on Ciphwren’s server are made on ciphwren.com. Then log in here. For your own server, set it under Advanced settings.
+          </Text>
+          <PrimaryButton label="Sign up on ciphwren.com" onPress={() => Linking.openURL(C.signupUrl)} />
+        </View>
+      ) : (
+        <View style={{ gap: 16 }}>
+          <UsernameField value={username} onChangeText={setUsername} error={errors.username} onSubmitEditing={() => emailRef.current?.focus()} />
+          <AuthField label="Email address" error={errors.email}>
+            <AuthInput
+              ref={emailRef}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="email"
+              keyboardType="email-address"
+              returnKeyType="next"
+              onSubmitEditing={() => passwordRef.current?.focus()}
+              invalid={!!errors.email}
+              onChangeText={setEmail}
+              accessibilityLabel="Email"
+              value={email}
             />
           </AuthField>
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }} accessibilityLabel={(pw.label) ? `Password strength: ${pw.label}` : undefined}>
-            <View style={{ flex: 1, flexDirection: "row", gap: 4 }}>
-              {[1, 2, 3].map((x) => (
-                <View key={x} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: (pw.level >= x) ? pw.color : theme.colors.field }} />
-              ))}
+          <View style={{ gap: 8 }}>
+            <AuthField label="Password" error={errors.password}>
+              <PasswordField
+                ref={passwordRef}
+                autoComplete={(Platform.OS === "web") ? "new-password" as any : "password-new"}
+                invalid={!!errors.password}
+                accessibilityLabel="Password"
+                value={password}
+                onChangeText={setPassword}
+              />
+            </AuthField>
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }} accessibilityLabel={(pw.label) ? `Password strength: ${pw.label}` : undefined}>
+              <View style={{ flex: 1, flexDirection: "row", gap: 4 }}>
+                {[1, 2, 3].map((x) => (
+                  <View key={x} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: (pw.level >= x) ? pw.color : theme.colors.field }} />
+                ))}
+              </View>
+              <Text style={{ minWidth: 64, textAlign: "right", fontSize: 12, fontFamily: fonts.medium, color: pw.color || theme.colors.textMuted }}>{pw.label}</Text>
             </View>
-            <Text style={{ minWidth: 64, textAlign: "right", fontSize: 12, fontFamily: fonts.medium, color: pw.color || theme.colors.textMuted }}>{pw.label}</Text>
-          </View>
-          <Text style={{ fontSize: 12, color: theme.colors.textMuted }}>
-            At least {PASSWORD_MIN_LENGTH} characters. A few random words make a password that’s strong and easy to remember.
-          </Text>
-        </View>
-        <TouchableRipple
-          accessibilityRole="checkbox"
-          accessibilityLabel="I understand my password can't be recovered"
-          accessibilityState={{ checked: understood }}
-          aria-checked={understood}
-          onPress={() => setUnderstood(!understood)}
-          style={{ borderRadius: 10, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12,
-            backgroundColor: tint(theme.colors.warning, 0.1), borderColor: tint(theme.colors.warning, 0.4) }}
-        >
-          <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
-            <MaterialCommunityIcons name={(understood) ? "checkbox-marked" : "checkbox-blank-outline"} size={20} color={theme.colors.warning} />
-            <Text style={{ flex: 1, fontSize: 13, color: theme.colors.textBody }}>
-              <Text style={{ fontFamily: fonts.semibold }}>I understand my password can’t be recovered.</Text> It encrypts my data, so if I lose it, nobody can reset it or restore my data.
+            <Text style={{ fontSize: 12, color: theme.colors.textMuted }}>
+              At least {PASSWORD_MIN_LENGTH} characters. A few random words make a password that’s strong and easy to remember.
             </Text>
           </View>
-        </TouchableRipple>
-        <PrimaryButton label="Create account" onPress={onSubmit} disabled={!understood} loading={loading} />
-      </View>
+          <TouchableRipple
+            accessibilityRole="checkbox"
+            accessibilityLabel="I understand my password can't be recovered"
+            accessibilityState={{ checked: understood }}
+            aria-checked={understood}
+            onPress={() => setUnderstood(!understood)}
+            style={{ borderRadius: 10, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 12,
+              backgroundColor: tint(theme.colors.warning, 0.1), borderColor: tint(theme.colors.warning, 0.4) }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 12 }}>
+              <MaterialCommunityIcons name={(understood) ? "checkbox-marked" : "checkbox-blank-outline"} size={20} color={theme.colors.warning} />
+              <Text style={{ flex: 1, fontSize: 13, color: theme.colors.textBody }}>
+                <Text style={{ fontFamily: fonts.semibold }}>I understand my password can’t be recovered.</Text> It encrypts my data, so if I lose it, nobody can reset it or restore my data.
+              </Text>
+            </View>
+          </TouchableRipple>
+          <PrimaryButton label="Create account" onPress={onSubmit} disabled={!understood} loading={loading} />
+        </View>
+      )}
     </AuthLayout>
   );
 });

@@ -216,7 +216,7 @@ exports.session = async (browser, tag, viewport = { width: 900, height: 700 }, o
   // The app starts on the calendar (`landedOn` keeps where it landed); the tests go on from the notes.
   s.login = async (account = config, waitMs = 8000) => {
     await p.goto(config.appUrl + "/"); await wait(4000);
-    await vis('[aria-label="Change the server"]').click(); await wait(500);
+    await vis('[aria-label="Advanced settings"]').click(); await wait(500);
     await vis('input[aria-label="Username"]').fill(account.username);
     await vis('input[aria-label="Password"]').fill(account.password);
     await vis('input[aria-label="Server URL"]').fill(config.serverUrl);

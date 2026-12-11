@@ -4,13 +4,15 @@
 
 <p align="center">
   End-to-end encrypted calendar, tasks, notes, bookmarks and contacts for the Linux desktop.<br />
-  Works offline. Syncs with an Etebase server you run yourself.
+  Works offline. Syncs with Ciphwren's hosted server, or an Etebase server you run yourself.
 </p>
 
 <p align="center">
   <a href="#installing-it"><strong>Install on Linux</strong></a>
   &nbsp;·&nbsp;
   <a href="https://ciphwren.github.io/ciphwren-desktop/">Website</a>
+  &nbsp;·&nbsp;
+  <a href="https://www.ciphwren.com/">ciphwren.com</a>
   &nbsp;·&nbsp;
   <a href="#whats-in-it">What's in it</a>
   &nbsp;·&nbsp;
@@ -23,7 +25,7 @@
 
 | Plan your time | Write and save | Keep control |
 | --- | --- | --- |
-| A calendar with day, week, month and agenda views, repeating events, reminders and time zones. | Markdown notes in notebooks, with pinned notes, search and earlier versions. | End-to-end encryption with an Etebase server you run yourself. |
+| A calendar with day, week, month and agenda views, repeating events, reminders and time zones. | Markdown notes in notebooks, with pinned notes, search and earlier versions. | End-to-end encryption, on Ciphwren's server or an Etebase server you run yourself. |
 | Tasks with priorities, due dates, subtasks and lists. | Bookmarks with lists and tags. Tracking parameters such as `utm_source` and `fbclid` are removed from saved links. | Work offline; changes sync when the connection is back. |
 | Contacts in address books and groups, with the events, notes and tasks about them. | Import and export `.ics`, `.vcf`, Markdown and browsers' bookmark files. | The app talks to your server only. A bookmark's page is fetched just when you ask for its title. |
 
@@ -53,8 +55,10 @@ curl -fsSL https://raw.githubusercontent.com/ciphwren/ciphwren-desktop/main/desk
 It downloads the latest release (the built app, about 2.5 MB) from this repository's GitHub
 releases, checks its checksum, and installs it in your home directory, with "Ciphwren Desktop" in
 the applications menu. It runs on `http://localhost:8092`, only reachable from
-this computer. Then log in with your server's URL (under "Advanced settings"), e.g.
-`https://etebase.example.com`.
+this computer. Then log in with your username and password: the app uses Ciphwren's server
+(`https://api.ciphwren.com/`) unless you set your own under "Advanced settings", e.g.
+`https://etebase.example.com` (see [running your own server](https://www.ciphwren.com/self-host)).
+Accounts on Ciphwren's server are made at [app.ciphwren.com](https://app.ciphwren.com/signup).
 
 - **Updating:** run the same line again.
 - **Without systemd,** or to not have a service started at login: `curl … | SERVICE=no sh`. The
@@ -234,8 +238,9 @@ The [project page](https://ciphwren.github.io/ciphwren-desktop/) has the same in
 
 ### Account and settings
 
-- **Logging in and signing up:** the server is shown, and changed only when asked to. Signing up
-  shows how strong the password is, and needs agreeing that it can't be recovered.
+- **Logging in and signing up:** Ciphwren's server is used unless another is set under Advanced
+  settings. Signing up on Ciphwren's server opens its website; on your own server it's done in the
+  app, which shows how strong the password is and needs agreeing that it can't be recovered.
 - **Account:** changing the password, the security fingerprint, invitations and logging out.
 - **Settings:** the theme (dark, light or the system's), the font size, the fonts of the editor and
   the viewer of notes and which of the two a note opens in, and under "Calendar and Tasks" the date

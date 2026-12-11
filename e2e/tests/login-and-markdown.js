@@ -6,7 +6,7 @@ run(async () => {
   const b = await launch();
   const A = await session(b, "A");
   await A.p.goto(config.appUrl + "/"); await A.wait(4000);
-  await A.vis('[aria-label="Change the server"]').click(); await A.wait(500);
+  await A.vis('[aria-label="Advanced settings"]').click(); await A.wait(500);
   await A.vis('input[aria-label="Username"]').fill(config.username);
   await A.vis('input[aria-label="Password"]').fill(config.password);
   for (const [url, expected] of [["http://example.com", "Has to start with https"], ["example.com", "Must be a URL"], ["http://127.0.0.1.evil.com", "Has to start with https"]]) {

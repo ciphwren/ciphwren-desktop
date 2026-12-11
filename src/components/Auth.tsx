@@ -19,7 +19,9 @@ import { tint } from "../pim/style";
 const mono = Platform.select({ web: "'IBM Plex Mono', ui-monospace, monospace", default: "monospace" });
 
 export const helpLinks = [
-  { title: "Source code", link: C.sourceCode, icon: "web" },
+  { title: "Website", link: C.website, icon: "web" },
+  { title: "Help", link: C.faq, icon: "help-circle-outline" },
+  { title: "Source code", link: C.sourceCode, icon: "source-branch" },
   { title: "Report an issue", link: C.reportIssue, icon: "bug-outline" },
 ];
 
@@ -136,7 +138,7 @@ export function AuthHeading(props: { title: string, question?: string, linkLabel
   );
 }
 
-// Which server the account is on (there's no default one: it has to be given)
+// Which server the account is on: Ciphwren's, unless another is set under Advanced settings
 export function ServerBox(props: { verb: string, value: string, onChange: (value: string) => void, error?: string, inputRef?: React.Ref<TextInputInstance> }) {
   const theme = useTheme();
   const [open, setOpen] = React.useState(!!props.value || !!props.error);
@@ -158,25 +160,25 @@ export function ServerBox(props: { verb: string, value: string, onChange: (value
                 {custom.replace(/^https?:\/\//, "")}
               </Text>
             ) : (
-              <Text style={{ fontSize: 13, color: theme.colors.textMuted }}>No server set</Text>
+              <Text style={{ fontSize: 13, color: theme.colors.text }}>Ciphwren (ciphwren.com)</Text>
             )}
           </View>
         </View>
         <TouchableRipple
           accessibilityRole="button"
-          accessibilityLabel={(open) ? "Done with the server" : "Change the server"}
+          accessibilityLabel="Advanced settings"
           aria-expanded={open}
           onPress={() => setOpen(!open)}
           style={[styles.smallButton, { borderColor: theme.colors.border }]}
         >
-          <Text style={{ fontSize: 13, color: theme.colors.text }}>{(open) ? "Done" : (custom) ? "Change" : "Set"}</Text>
+          <Text style={{ fontSize: 13, color: theme.colors.text }}>{(open) ? "Done" : "Advanced settings"}</Text>
         </TouchableRipple>
       </View>
       {open && (
         <AuthField
           label="Server URL"
           error={props.error}
-          help="The address of your Etebase server."
+          help="Only for your own Etebase server. Leave it empty to use Ciphwren's."
         >
           <AuthInput
             ref={props.inputRef}
