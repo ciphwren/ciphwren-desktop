@@ -4,7 +4,7 @@ const Etebase = require("etebase");
 
 const config = {
   // The web build of the app, served by serve.js
-  appUrl: process.env.E2E_APP_URL || "http://localhost:8765",
+  appUrl: process.env.E2E_APP_URL || "http://localhost:8766",
   // An Etebase test server, and an account on it that the tests may change (setup.js creates it)
   serverUrl: process.env.E2E_SERVER || "http://127.0.0.1:3735",
   username: process.env.E2E_USER || "e2e-tester",

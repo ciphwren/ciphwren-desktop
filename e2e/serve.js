@@ -1,11 +1,11 @@
-// Serves the web build of the app (default: ../web-build) on port 8765, with every unknown path
+// Serves the web build of the app (default: ../web-build) on port 8766, with every unknown path
 // answered by index.html, so that the app's own URLs (e.g. /settings/about) work when loaded directly.
 // /bookmark-title reads the title of a web page, /reminders takes the reminders, and /open-link takes the
 // links to open in the default browser, like desktop/serve.py does (with --open-links, which the install
 // uses by default; OPEN_LINKS=0 leaves it out).
 const http = require("http"), fs = require("fs"), path = require("path");
 const root = path.resolve(process.argv[2] || path.join(__dirname, "..", "web-build"));
-const port = Number(process.env.PORT || 8765);
+const port = Number(process.env.PORT || 8766);
 // (read from desktop/serve.py, which the installed app is served by)
 const csp = fs.readFileSync(path.join(__dirname, "..", "desktop", "serve.py"), "utf8")
   .match(/^CSP = "; ".join\(\[([\s\S]*?)\]\)/m)[1]
@@ -94,4 +94,10 @@ http.createServer(async (req, res) => {
     "X-Frame-Options": "DENY",
   });
   fs.createReadStream(f).pipe(res);
+}).on("error", (e) => {
+  if (e.code === "EADDRINUSE") {
+    console.error(`port ${port} is taken: another e2e server is running (ciphwren-notes uses 8765, desktop 8766); set PORT/E2E_APP_URL`);
+    process.exit(1);
+  }
+  throw e;
 }).listen(port, "127.0.0.1", () => console.log(`Serving ${root} on http://localhost:${port}`));
