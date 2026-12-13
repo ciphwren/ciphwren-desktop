@@ -22,6 +22,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Naming check
+        run: bash scripts/check-names.sh
+
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           # The same as the release build. Node.js 24 has npm 11, which Dependabot writes the

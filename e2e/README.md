@@ -18,7 +18,7 @@ They change the data of the test account, so never point them at a real server o
    docker run -d --name etebase-test -p 127.0.0.1:3735:3735 -e ETEBASE_INTERNAL_API_SECRET=e2e-internal-secret-of-the-test-server etebase-test-server
    ```
 
-2. The web build of the app, served on `http://localhost:8765`:
+2. The web build of the app, served on `http://localhost:8766`:
 
    ```
    npx expo export --platform web --output-dir web-build    # in the root of the repository
@@ -63,7 +63,7 @@ E2E_USER=alex E2E_PASSWORD=some-password node screenshots.js
 
 | Variable | Default | |
 |---|---|---|
-| `E2E_APP_URL` | `http://localhost:8765` | Where the web build is served |
+| `E2E_APP_URL` | `http://localhost:8766` | Where the web build is served |
 | `E2E_SERVER` | `http://127.0.0.1:3735` | The Etebase test server |
 | `E2E_USER`, `E2E_PASSWORD` | `e2e-tester`, `e2e-tester-password` | The test account, created by `setup.js` |
 | `E2E_INTERNAL_SECRET` | `e2e-internal-secret-of-the-test-server` | The test server's `ETEBASE_INTERNAL_API_SECRET` |
