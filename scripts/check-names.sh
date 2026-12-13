@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env bash
 # Naming check: no links to EteSync's hosted services (etesync.com, etebase.com and their
 # subdomains). EteSync is allowed only as attribution (copyright, fork notice, github.com/etesync
 # links, changelogs). Deliberate exceptions: `.names-allow`, one `path:regex` per line.
@@ -6,7 +6,7 @@ cd "$(git rev-parse --show-toplevel)" || exit 2
 pattern='(^|[^a-z0-9.-])([a-z0-9-]+\.)*(etesync|etebase)\.com'
 # Tracked files, without submodules (mode 160000), changelogs, licenses and lockfiles
 hits=$(git ls-files -s | awk '$1 != "160000" { sub(/^[^\t]*\t/, ""); print }' |
-  grep -vE '(^|/)(ChangeLog|CHANGELOG|LICENSE)[^/]*$|\.lock$|(^|/)package-lock\.json$|(^|/)changelogs/' |
+  grep -vE '(^|/)(ChangeLog|CHANGELOG|LICENSE)[^/]*$|\.lock$|(^|/)package-lock\.json$|(^|/)changelogs/|^scripts/check-names\.sh$' |
   tr '\n' '\0' | xargs -0 grep -nIiE "$pattern" -- 2>/dev/null)
 if [ -f .names-allow ]; then
   allow=$(grep -vE '^[[:space:]]*(#|$)' .names-allow)
