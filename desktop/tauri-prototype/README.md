@@ -17,9 +17,10 @@ Needs `webkit2gtk4.1-devel` (`sudo dnf install webkit2gtk4.1-devel`), the local 
 `E2E_USER=ram-bench E2E_PASSWORD=ram-bench-password`, and `node bench/seed-large.js`).
 
 ```
-./bench/bench.py prepare             # site/: the installed web build (~/.local/share/ciphwren-desktop/site) + bench.js
+./bench/bench.py prepare [web-build] # site/: a web build (default: the installed one) + bench.js
 cargo build --release
 ./bench/bench.py run tauri chromium --runs 3 --user ram-bench-large
+./bench/bench.py run tauri chromium --runs 1 --settle 5 --detail --user ram-bench-large   # per section, with DOM size
 ```
 
 The windows open on the screen; leave them alone while it runs. Results: `bench/results/*.json`.

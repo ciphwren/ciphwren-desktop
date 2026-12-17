@@ -39,16 +39,16 @@ CHROMIUM_FLAGS = ["--disable-extensions", "--no-first-run", "--no-default-browse
                   "--window-size=1400,900"]
 
 
-def prepare():
+def prepare(source):
     shutil.rmtree(SITE, ignore_errors=True)
-    shutil.copytree(os.path.join(INSTALLED, "site"), SITE)
+    shutil.copytree(source, SITE)
     shutil.copy(os.path.join(HERE, "bench.js"), os.path.join(SITE, "bench.js"))
     index = os.path.join(SITE, "index.html")
     with open(index) as f:
         page = f.read()
     with open(index, "w") as f:
         f.write(page.replace("</body>", '<script src="/bench.js" defer></script></body>'))
-    print(f"Prepared {SITE} from {INSTALLED}/site (version {open(os.path.join(INSTALLED, 'VERSION')).read().strip()})")
+    print(f"Prepared {SITE} from {source}")
 
 
 def processes():
@@ -144,11 +144,14 @@ class Run:
                     time.sleep(run.settle)
                     result = measure(run.root, run.marker)
                     result["page_seconds"] = float(query["seconds"][0])
+                    result["elements"] = int(query.get("elements", ["0"])[0])
+                    result["rows"] = int(query.get("rows", ["0"])[0])
                     if run.serve:
                         result["serve.py"] = memory(run.serve.pid)[0]
                     run.phases[phase] = result
                     print(f"  {run.variant} {phase}: PSS {result['pss'] / 1024:.0f} MiB "
-                          f"({len(result['processes'])} processes, at {result['page_seconds']:.0f} s)", flush=True)
+                          f"({len(result['processes'])} processes, at {result['page_seconds']:.0f} s; "
+                          f"{result['elements']} elements, {result['rows']} note rows)", flush=True)
                     self.reply({"ok": True})
                 elif url.path == "/done":
                     run.done.set()
@@ -213,7 +216,8 @@ class Run:
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
-    sub.add_parser("prepare")
+    sub.add_parser("prepare").add_argument("source", nargs="?", default=os.path.join(INSTALLED, "site"),
+                                           help="the web build (default: the installed one)")
     run = sub.add_parser("run")
     run.add_argument("variants", nargs="+", choices=["chromium", "tauri"])
     run.add_argument("--runs", type=int, default=3)
@@ -223,7 +227,7 @@ def main():
     run.add_argument("--detail", action="store_true", help="also measure after each section (Alt+1 to Alt+5)")
     args = parser.parse_args()
     if args.command == "prepare":
-        prepare()
+        prepare(args.source)
         return
     CONFIG["user"] = args.user
     out = os.path.join(HERE, "results")

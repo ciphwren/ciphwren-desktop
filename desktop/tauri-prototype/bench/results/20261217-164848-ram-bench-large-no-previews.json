@@ -1,0 +1,472 @@
+[
+ {
+  "variant": "tauri",
+  "phases": {
+   "fresh-login-screen": {
+    "pss": 321704,
+    "uss": 282576,
+    "rss": 491872,
+    "processes": [
+     {
+      "pid": 50682,
+      "kind": "WebKitWebProcess",
+      "pss": 218275,
+      "uss": 203088,
+      "rss": 285776
+     },
+     {
+      "pid": 50647,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78548,
+      "uss": 62448,
+      "rss": 149152
+     },
+     {
+      "pid": 50671,
+      "kind": "WebKitNetworkProcess",
+      "pss": 24881,
+      "uss": 17040,
+      "rss": 56944
+     }
+    ],
+    "page_seconds": 0.5
+   },
+   "fresh-synced": {
+    "pss": 875542,
+    "uss": 835504,
+    "rss": 1047664,
+    "processes": [
+     {
+      "pid": 50682,
+      "kind": "WebKitWebProcess",
+      "pss": 758267,
+      "uss": 742608,
+      "rss": 826944
+     },
+     {
+      "pid": 50647,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78479,
+      "uss": 62400,
+      "rss": 149232
+     },
+     {
+      "pid": 50671,
+      "kind": "WebKitNetworkProcess",
+      "pss": 38796,
+      "uss": 30496,
+      "rss": 71488
+     }
+    ],
+    "page_seconds": 22.9
+   },
+   "fresh-section-1": {
+    "pss": 874236,
+    "uss": 834192,
+    "rss": 1046416,
+    "processes": [
+     {
+      "pid": 50682,
+      "kind": "WebKitWebProcess",
+      "pss": 757050,
+      "uss": 741392,
+      "rss": 825728
+     },
+     {
+      "pid": 50647,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78414,
+      "uss": 62336,
+      "rss": 149168
+     },
+     {
+      "pid": 50671,
+      "kind": "WebKitNetworkProcess",
+      "pss": 38772,
+      "uss": 30464,
+      "rss": 71520
+     }
+    ],
+    "page_seconds": 42.0
+   },
+   "fresh-section-2": {
+    "pss": 1057648,
+    "uss": 1017568,
+    "rss": 1230480,
+    "processes": [
+     {
+      "pid": 50682,
+      "kind": "WebKitWebProcess",
+      "pss": 940547,
+      "uss": 924768,
+      "rss": 1009792
+     },
+     {
+      "pid": 50647,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78349,
+      "uss": 62352,
+      "rss": 149184
+     },
+     {
+      "pid": 50671,
+      "kind": "WebKitNetworkProcess",
+      "pss": 38752,
+      "uss": 30448,
+      "rss": 71504
+     }
+    ],
+    "page_seconds": 51.0
+   },
+   "fresh-section-3": {
+    "pss": 3522129,
+    "uss": 3482064,
+    "rss": 3694480,
+    "processes": [
+     {
+      "pid": 50682,
+      "kind": "WebKitWebProcess",
+      "pss": 3404966,
+      "uss": 3389280,
+      "rss": 3473808
+     },
+     {
+      "pid": 50647,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78411,
+      "uss": 62336,
+      "rss": 149168
+     },
+     {
+      "pid": 50671,
+      "kind": "WebKitNetworkProcess",
+      "pss": 38752,
+      "uss": 30448,
+      "rss": 71504
+     }
+    ],
+    "page_seconds": 60.1
+   },
+   "fresh-section-4": {
+    "pss": 3745953,
+    "uss": 3705888,
+    "rss": 3918304,
+    "processes": [
+     {
+      "pid": 50682,
+      "kind": "WebKitWebProcess",
+      "pss": 3628774,
+      "uss": 3613088,
+      "rss": 3697616
+     },
+     {
+      "pid": 50647,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78427,
+      "uss": 62352,
+      "rss": 149184
+     },
+     {
+      "pid": 50671,
+      "kind": "WebKitNetworkProcess",
+      "pss": 38752,
+      "uss": 30448,
+      "rss": 71504
+     }
+    ],
+    "page_seconds": 69.2
+   },
+   "fresh-section-5": {
+    "pss": 3708785,
+    "uss": 3668720,
+    "rss": 3881136,
+    "processes": [
+     {
+      "pid": 50682,
+      "kind": "WebKitWebProcess",
+      "pss": 3591590,
+      "uss": 3575904,
+      "rss": 3660432
+     },
+     {
+      "pid": 50647,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78427,
+      "uss": 62352,
+      "rss": 149184
+     },
+     {
+      "pid": 50671,
+      "kind": "WebKitNetworkProcess",
+      "pss": 38768,
+      "uss": 30464,
+      "rss": 71520
+     }
+    ],
+    "page_seconds": 78.2
+   },
+   "fresh-visited": {
+    "pss": 3862161,
+    "uss": 3822096,
+    "rss": 4034512,
+    "processes": [
+     {
+      "pid": 50682,
+      "kind": "WebKitWebProcess",
+      "pss": 3744966,
+      "uss": 3729280,
+      "rss": 3813808
+     },
+     {
+      "pid": 50647,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78427,
+      "uss": 62352,
+      "rss": 149184
+     },
+     {
+      "pid": 50671,
+      "kind": "WebKitNetworkProcess",
+      "pss": 38768,
+      "uss": 30464,
+      "rss": 71520
+     }
+    ],
+    "page_seconds": 92.8
+   },
+   "reopen-synced": {
+    "pss": 393689,
+    "uss": 354736,
+    "rss": 563008,
+    "processes": [
+     {
+      "pid": 51075,
+      "kind": "WebKitWebProcess",
+      "pss": 290527,
+      "uss": 275424,
+      "rss": 357728
+     },
+     {
+      "pid": 51045,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78260,
+      "uss": 62336,
+      "rss": 148208
+     },
+     {
+      "pid": 51068,
+      "kind": "WebKitNetworkProcess",
+      "pss": 24902,
+      "uss": 16976,
+      "rss": 57072
+     }
+    ],
+    "page_seconds": 3.5
+   },
+   "reopen-section-1": {
+    "pss": 352054,
+    "uss": 313088,
+    "rss": 521488,
+    "processes": [
+     {
+      "pid": 51075,
+      "kind": "WebKitWebProcess",
+      "pss": 248823,
+      "uss": 233712,
+      "rss": 316080
+     },
+     {
+      "pid": 51045,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78257,
+      "uss": 62336,
+      "rss": 148208
+     },
+     {
+      "pid": 51068,
+      "kind": "WebKitNetworkProcess",
+      "pss": 24974,
+      "uss": 17040,
+      "rss": 57200
+     }
+    ],
+    "page_seconds": 22.5
+   },
+   "reopen-section-2": {
+    "pss": 353654,
+    "uss": 314608,
+    "rss": 523200,
+    "processes": [
+     {
+      "pid": 51075,
+      "kind": "WebKitWebProcess",
+      "pss": 250247,
+      "uss": 235056,
+      "rss": 317616
+     },
+     {
+      "pid": 51045,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78321,
+      "uss": 62400,
+      "rss": 148272
+     },
+     {
+      "pid": 51068,
+      "kind": "WebKitNetworkProcess",
+      "pss": 25086,
+      "uss": 17152,
+      "rss": 57312
+     }
+    ],
+    "page_seconds": 31.5
+   },
+   "reopen-section-3": {
+    "pss": 2264474,
+    "uss": 2225408,
+    "rss": 2434256,
+    "processes": [
+     {
+      "pid": 51075,
+      "kind": "WebKitWebProcess",
+      "pss": 2161232,
+      "uss": 2146000,
+      "rss": 2228816
+     },
+     {
+      "pid": 51045,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78231,
+      "uss": 62320,
+      "rss": 148192
+     },
+     {
+      "pid": 51068,
+      "kind": "WebKitNetworkProcess",
+      "pss": 25011,
+      "uss": 17088,
+      "rss": 57248
+     }
+    ],
+    "page_seconds": 40.6
+   },
+   "reopen-section-4": {
+    "pss": 1334442,
+    "uss": 1295360,
+    "rss": 1504272,
+    "processes": [
+     {
+      "pid": 51075,
+      "kind": "WebKitWebProcess",
+      "pss": 1231166,
+      "uss": 1215920,
+      "rss": 1298800
+     },
+     {
+      "pid": 51045,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78248,
+      "uss": 62336,
+      "rss": 148208
+     },
+     {
+      "pid": 51068,
+      "kind": "WebKitNetworkProcess",
+      "pss": 25028,
+      "uss": 17104,
+      "rss": 57264
+     }
+    ],
+    "page_seconds": 49.7
+   },
+   "reopen-section-5": {
+    "pss": 865850,
+    "uss": 826768,
+    "rss": 1035680,
+    "processes": [
+     {
+      "pid": 51075,
+      "kind": "WebKitWebProcess",
+      "pss": 762446,
+      "uss": 747200,
+      "rss": 830080
+     },
+     {
+      "pid": 51045,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78280,
+      "uss": 62368,
+      "rss": 148240
+     },
+     {
+      "pid": 51068,
+      "kind": "WebKitNetworkProcess",
+      "pss": 25124,
+      "uss": 17200,
+      "rss": 57360
+     }
+    ],
+    "page_seconds": 58.7
+   },
+   "reopen-visited": {
+    "pss": 894506,
+    "uss": 855424,
+    "rss": 1064336,
+    "processes": [
+     {
+      "pid": 51075,
+      "kind": "WebKitWebProcess",
+      "pss": 791166,
+      "uss": 775920,
+      "rss": 858800
+     },
+     {
+      "pid": 51045,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78280,
+      "uss": 62368,
+      "rss": 148240
+     },
+     {
+      "pid": 51068,
+      "kind": "WebKitNetworkProcess",
+      "pss": 25060,
+      "uss": 17136,
+      "rss": 57296
+     }
+    ],
+    "page_seconds": 72.1
+   },
+   "reopen-idle-2min": {
+    "pss": 886234,
+    "uss": 847152,
+    "rss": 1056064,
+    "processes": [
+     {
+      "pid": 51075,
+      "kind": "WebKitWebProcess",
+      "pss": 782910,
+      "uss": 767664,
+      "rss": 850544
+     },
+     {
+      "pid": 51045,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78200,
+      "uss": 62288,
+      "rss": 148160
+     },
+     {
+      "pid": 51068,
+      "kind": "WebKitNetworkProcess",
+      "pss": 25124,
+      "uss": 17200,
+      "rss": 57360
+     }
+    ],
+    "page_seconds": 177.1
+   }
+  },
+  "error": null
+ }
+]

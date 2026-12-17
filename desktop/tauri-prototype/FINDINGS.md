@@ -76,10 +76,18 @@ Measuring after each section (heavy account, 1 run each, `--detail`) shows where
 | Bookmarks (Alt+4) | 1,520 | 3,571 | 549 | 859 |
 | Contacts (Alt+5) | 1,935 | 3,532 | 544 | 832 |
 
-Opening the notes list with 1,500 notes adds ~2 GB in WebKit and ~90 MiB in Chromium. The list decrypts
-every note's content for its previews (`src/components/NoteList.tsx:90`), and the search indexes it
-(`src/search.ts:58`). JavaScriptCore seems to hold far more memory for that, and longer, than V8
-[INFERENCE: not profiled].
+Opening the notes list with 1,500 notes adds ~2 GB in WebKit and ~90 MiB in Chromium. **It isn't the
+decrypting:** the list decrypts only the rows it renders, for their previews (`useNotePreview`,
+`src/components/NoteList.tsx:90`). A build with the previews switched off peaked the same in WebKit (2,211
+against 2,281 MiB, reopened, 1 run each). **WebKit renders far more of the list:** 4 s after opening it the page
+had 9,257 elements, 880 of them labelled with a note's name, against 1,627 and 116 in Chromium (same
+build, same account). The list is a `FlatList` (`src/components/NotesColumn.tsx:306`, default `windowSize`);
+why its virtualization keeps so many more rows in WebKit wasn't found. After the next section the elements
+go back to ~470 and WebKit to ~840 MiB.
+
+Every note *is* decrypted by `useNoteSearch` (`src/search.ts:58`): when searching, on the Search screens,
+and on every contact's page (`src/pim/ContactsScreen.tsx:102`, notes mentioning the contact). Each use
+builds its own MiniSearch index, which stores the content again.
 
 ## Other findings
 
@@ -100,6 +108,7 @@ every note's content for its previews (`src/components/NoteList.tsx:90`), and th
   Its other gains still hold (no Python server, no browser profile, one 6.5 MB binary, a real window),
   but they don't need Tauri.
 - The large cost is the page itself: ~190 MiB in Chromium and ~620 MiB in WebKit for the same app.
-  Whatever the shell, decrypting all notes for the list is the first thing to look at. The ~2 GB peak
-  shows how much that step allocates [INFERENCE].
+  In Chromium the notes list is cheap (~60 rows decrypted). What decrypts every note is the search
+  (`useNoteSearch`), including each contact's page. WebKit's 2 GB peak comes from the list rendering
+  hundreds of rows, not from decrypting.
 - To go below ~500 MiB, the options left are `IDEA.md` (file sync, ~30–60 MB) or `NATIVE-APP.md`.

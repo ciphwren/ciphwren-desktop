@@ -45,7 +45,9 @@
       throw new Error(`expected the ${config.session} session, found the ${session} one`);
     }
     // (with the time since the page started loading, e.g. how long the sync took)
-    const mark = (phase) => fetch(`${server}/mark?phase=${session}-${phase}&seconds=${(performance.now() / 1000).toFixed(1)}`).then((r) => r.text());
+    // (and the size of the page: all of its elements, and the note rows, whose labels end in a note's name)
+    const dom = () => `&elements=${document.getElementsByTagName("*").length}&rows=${document.querySelectorAll('[aria-label*=" note "], [aria-label="Welcome"]').length}`;
+    const mark = (phase) => fetch(`${server}/mark?phase=${session}-${phase}&seconds=${(performance.now() / 1000).toFixed(1)}${dom()}`).then((r) => r.text());
     if (session === "fresh") {
       await mark("login-screen");
       press(find('[aria-label="Advanced settings"]'));
