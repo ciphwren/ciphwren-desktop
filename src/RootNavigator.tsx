@@ -114,8 +114,6 @@ export default React.memo(function RootNavigator() {
                 header: (props) => <Appbar {...props} menuFallback />,
                 cardStyle: {
                   maxHeight: "100%",
-                  // (instead of the navigation's own, which is light also in dark mode)
-                  backgroundColor: theme.colors.background,
                 },
               }}
             >

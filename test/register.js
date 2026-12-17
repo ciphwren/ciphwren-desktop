@@ -51,6 +51,7 @@ const stubs = {
     AppState: { currentState: "active", addEventListener: () => ({ remove: () => undefined }) },
   }),
   "react-native-paper": nothing(),
+  "@react-navigation/native": nothing(),
   "@expo/vector-icons/MaterialCommunityIcons": nothing(),
   "expo-secure-store": nothing(),
   "localforage": asModule(storage),

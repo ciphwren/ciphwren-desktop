@@ -22,7 +22,7 @@ import { enableScreens } from "react-native-screens";
 import { useSelector } from "react-redux";
 import { StoreState } from "./store";
 import { RootStackParamList } from "./RootStackParamList";
-import { DarkTheme, LightTheme } from "./theme";
+import { DarkTheme, LightTheme, navigationTheme } from "./theme";
 import { useWideLayout } from "./components/WideLayout";
 import { useFonts } from "expo-font";
 // Each weight from its own file: the package's index has all 18, and the build would include them all
@@ -99,6 +99,7 @@ function InnerApp() {
   const colorScheme = (darkModePreference === "auto") ? colorScheme_ : darkModePreference;
   const theme = (colorScheme === "dark") ? DarkTheme : LightTheme;
   useWebScrollbars(theme);
+  const navTheme = React.useMemo(() => navigationTheme(theme), [theme]);
   const wideLayout = useWideLayout();
   // The font of the app, which is part of it, so this is quick (and it falls back to the system's if it fails)
   const [fontsLoaded, fontsError] = useFonts({ Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold });
@@ -112,7 +113,7 @@ function InnerApp() {
       <StatusBar barStyle={theme.dark ? "light-content" : "dark-content"} />
       <ErrorBoundary>
         <SettingsGate>
-          <NavigationContainer linking={linking}>
+          <NavigationContainer linking={linking} theme={navTheme}>
             <DrawerNavigation.Navigator
               drawerContent={({ navigation, state }) => <Drawer navigation={navigation} state={state} />}
               screenOptions={{
