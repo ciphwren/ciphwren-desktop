@@ -1,0 +1,39 @@
+# Console output of `./bench/bench.py run tauri chromium --runs 3 --user ram-bench` (2026-12-17), copied
+# from the terminal: the job hit its time limit during the third Chromium run, so no JSON was saved.
+run 1/3: tauri
+  tauri fresh-login-screen: PSS 301 MiB (3 processes, at 0 s)
+  tauri fresh-synced: PSS 788 MiB (3 processes, at 26 s)
+  tauri fresh-visited: PSS 833 MiB (3 processes, at 84 s)
+  tauri reopen-synced: PSS 322 MiB (3 processes, at 4 s)
+  tauri reopen-visited: PSS 407 MiB (3 processes, at 62 s)
+  tauri reopen-idle-2min: PSS 403 MiB (3 processes, at 182 s)
+run 1/3: chromium
+  chromium fresh-login-screen: PSS 481 MiB (12 processes, at 0 s)
+  chromium fresh-synced: PSS 747 MiB (10 processes, at 26 s)
+  chromium fresh-visited: PSS 749 MiB (10 processes, at 84 s)
+  chromium reopen-synced: PSS 467 MiB (10 processes, at 4 s)
+  chromium reopen-visited: PSS 470 MiB (10 processes, at 62 s)
+  chromium reopen-idle-2min: PSS 470 MiB (10 processes, at 182 s)
+run 2/3: tauri
+  tauri fresh-login-screen: PSS 309 MiB (3 processes, at 0 s)
+  tauri fresh-synced: PSS 794 MiB (3 processes, at 26 s)
+  tauri fresh-visited: PSS 840 MiB (3 processes, at 84 s)
+  tauri reopen-synced: PSS 327 MiB (3 processes, at 4 s)
+  tauri reopen-visited: PSS 470 MiB (3 processes, at 62 s)
+  tauri reopen-idle-2min: PSS 460 MiB (3 processes, at 182 s)
+run 2/3: chromium
+  chromium fresh-login-screen: PSS 478 MiB (12 processes, at 1 s)
+  chromium fresh-synced: PSS 747 MiB (10 processes, at 26 s)
+  chromium fresh-visited: PSS 750 MiB (10 processes, at 84 s)
+  chromium reopen-synced: PSS 467 MiB (10 processes, at 4 s)
+  chromium reopen-visited: PSS 473 MiB (10 processes, at 62 s)
+  chromium reopen-idle-2min: PSS 473 MiB (10 processes, at 182 s)
+run 3/3: tauri
+  tauri fresh-login-screen: PSS 305 MiB (3 processes, at 0 s)
+  tauri fresh-synced: PSS 795 MiB (3 processes, at 26 s)
+  tauri fresh-visited: PSS 829 MiB (3 processes, at 84 s)
+  tauri reopen-synced: PSS 330 MiB (3 processes, at 4 s)
+  tauri reopen-visited: PSS 426 MiB (3 processes, at 62 s)
+  tauri reopen-idle-2min: PSS 414 MiB (3 processes, at 182 s)
+run 3/3: chromium
+  chromium fresh-login-screen: PSS 482 MiB (12 processes, at 1 s)

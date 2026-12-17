@@ -1,0 +1,2024 @@
+[
+ {
+  "variant": "tauri",
+  "phases": {
+   "fresh-login-screen": {
+    "pss": 306675,
+    "uss": 267568,
+    "rss": 476688,
+    "processes": [
+     {
+      "pid": 30495,
+      "kind": "WebKitWebProcess",
+      "pss": 203114,
+      "uss": 187904,
+      "rss": 270496
+     },
+     {
+      "pid": 30453,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78810,
+      "uss": 62768,
+      "rss": 149312
+     },
+     {
+      "pid": 30480,
+      "kind": "WebKitNetworkProcess",
+      "pss": 24751,
+      "uss": 16896,
+      "rss": 56880
+     }
+    ],
+    "page_seconds": 0.5
+   },
+   "fresh-synced": {
+    "pss": 874410,
+    "uss": 834384,
+    "rss": 1046400,
+    "processes": [
+     {
+      "pid": 30495,
+      "kind": "WebKitWebProcess",
+      "pss": 756827,
+      "uss": 741136,
+      "rss": 825408
+     },
+     {
+      "pid": 30453,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78741,
+      "uss": 62720,
+      "rss": 149392
+     },
+     {
+      "pid": 30480,
+      "kind": "WebKitNetworkProcess",
+      "pss": 38842,
+      "uss": 30528,
+      "rss": 71600
+     }
+    ],
+    "page_seconds": 38.0
+   },
+   "fresh-visited": {
+    "pss": 3892750,
+    "uss": 3852640,
+    "rss": 4064976,
+    "processes": [
+     {
+      "pid": 30495,
+      "kind": "WebKitWebProcess",
+      "pss": 3775302,
+      "uss": 3759552,
+      "rss": 3844080
+     },
+     {
+      "pid": 30453,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78690,
+      "uss": 62672,
+      "rss": 149344
+     },
+     {
+      "pid": 30480,
+      "kind": "WebKitNetworkProcess",
+      "pss": 38758,
+      "uss": 30416,
+      "rss": 71552
+     }
+    ],
+    "page_seconds": 97.5
+   },
+   "reopen-synced": {
+    "pss": 352590,
+    "uss": 313632,
+    "rss": 521792,
+    "processes": [
+     {
+      "pid": 30977,
+      "kind": "WebKitWebProcess",
+      "pss": 240678,
+      "uss": 225520,
+      "rss": 307840
+     },
+     {
+      "pid": 30942,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 86937,
+      "uss": 71104,
+      "rss": 156720
+     },
+     {
+      "pid": 30966,
+      "kind": "WebKitNetworkProcess",
+      "pss": 24975,
+      "uss": 17008,
+      "rss": 57232
+     }
+    ],
+    "page_seconds": 3.5
+   },
+   "reopen-visited": {
+    "pss": 745688,
+    "uss": 706544,
+    "rss": 915600,
+    "processes": [
+     {
+      "pid": 30977,
+      "kind": "WebKitWebProcess",
+      "pss": 632370,
+      "uss": 617008,
+      "rss": 700224
+     },
+     {
+      "pid": 30942,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 88160,
+      "uss": 72336,
+      "rss": 157952
+     },
+     {
+      "pid": 30966,
+      "kind": "WebKitNetworkProcess",
+      "pss": 25158,
+      "uss": 17200,
+      "rss": 57424
+     }
+    ],
+    "page_seconds": 61.8
+   },
+   "reopen-idle-2min": {
+    "pss": 745544,
+    "uss": 706400,
+    "rss": 915456,
+    "processes": [
+     {
+      "pid": 30977,
+      "kind": "WebKitWebProcess",
+      "pss": 632370,
+      "uss": 617008,
+      "rss": 700224
+     },
+     {
+      "pid": 30942,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 88096,
+      "uss": 72272,
+      "rss": 157888
+     },
+     {
+      "pid": 30966,
+      "kind": "WebKitNetworkProcess",
+      "pss": 25078,
+      "uss": 17120,
+      "rss": 57344
+     }
+    ],
+    "page_seconds": 181.8
+   }
+  },
+  "error": null
+ },
+ {
+  "variant": "chromium",
+  "phases": {
+   "fresh-login-screen": {
+    "pss": 495233,
+    "uss": 337264,
+    "rss": 1194688,
+    "processes": [
+     {
+      "pid": 31575,
+      "kind": "chromium-browser",
+      "pss": 166439,
+      "uss": 141040,
+      "rss": 277600
+     },
+     {
+      "pid": 31650,
+      "kind": "renderer",
+      "pss": 122379,
+      "uss": 97056,
+      "rss": 212816
+     },
+     {
+      "pid": 31629,
+      "kind": "gpu-process",
+      "pss": 61784,
+      "uss": 36800,
+      "rss": 147904
+     },
+     {
+      "pid": 31631,
+      "kind": "utility (network)",
+      "pss": 44678,
+      "uss": 34528,
+      "rss": 103632
+     },
+     {
+      "pid": 31681,
+      "kind": "renderer",
+      "pss": 28251,
+      "uss": 10864,
+      "rss": 106560
+     },
+     {
+      "pid": 31684,
+      "kind": "renderer",
+      "pss": 28227,
+      "uss": 10528,
+      "rss": 106768
+     },
+     {
+      "pid": 31590,
+      "kind": "zygote",
+      "pss": 17207,
+      "uss": 1824,
+      "rss": 69904
+     },
+     {
+      "pid": 31638,
+      "kind": "utility (storage)",
+      "pss": 11398,
+      "uss": 2992,
+      "rss": 65552
+     },
+     {
+      "pid": 31591,
+      "kind": "zygote",
+      "pss": 8785,
+      "uss": 752,
+      "rss": 70224
+     },
+     {
+      "pid": 31593,
+      "kind": "zygote",
+      "pss": 5482,
+      "uss": 512,
+      "rss": 30144
+     },
+     {
+      "pid": 31581,
+      "kind": "cat",
+      "pss": 308,
+      "uss": 192,
+      "rss": 1792
+     },
+     {
+      "pid": 31580,
+      "kind": "cat",
+      "pss": 295,
+      "uss": 176,
+      "rss": 1792
+     }
+    ],
+    "page_seconds": 0.5,
+    "serve.py": 20935
+   },
+   "fresh-synced": {
+    "pss": 851613,
+    "uss": 714224,
+    "rss": 1364224,
+    "processes": [
+     {
+      "pid": 31650,
+      "kind": "renderer",
+      "pss": 505456,
+      "uss": 480608,
+      "rss": 579056
+     },
+     {
+      "pid": 31575,
+      "kind": "chromium-browser",
+      "pss": 172140,
+      "uss": 143360,
+      "rss": 280912
+     },
+     {
+      "pid": 31629,
+      "kind": "gpu-process",
+      "pss": 69674,
+      "uss": 43104,
+      "rss": 154416
+     },
+     {
+      "pid": 31631,
+      "kind": "utility (network)",
+      "pss": 46740,
+      "uss": 34800,
+      "rss": 104512
+     },
+     {
+      "pid": 31638,
+      "kind": "utility (storage)",
+      "pss": 20249,
+      "uss": 8736,
+      "rss": 71344
+     },
+     {
+      "pid": 31590,
+      "kind": "zygote",
+      "pss": 17740,
+      "uss": 1824,
+      "rss": 69904
+     },
+     {
+      "pid": 31591,
+      "kind": "zygote",
+      "pss": 11314,
+      "uss": 752,
+      "rss": 70224
+     },
+     {
+      "pid": 31593,
+      "kind": "zygote",
+      "pss": 7688,
+      "uss": 672,
+      "rss": 30272
+     },
+     {
+      "pid": 31581,
+      "kind": "cat",
+      "pss": 313,
+      "uss": 192,
+      "rss": 1792
+     },
+     {
+      "pid": 31580,
+      "kind": "cat",
+      "pss": 299,
+      "uss": 176,
+      "rss": 1792
+     }
+    ],
+    "page_seconds": 39.6,
+    "serve.py": 20946
+   },
+   "fresh-visited": {
+    "pss": 1284147,
+    "uss": 1146272,
+    "rss": 1797616,
+    "processes": [
+     {
+      "pid": 31650,
+      "kind": "renderer",
+      "pss": 935175,
+      "uss": 910192,
+      "rss": 1009024
+     },
+     {
+      "pid": 31575,
+      "kind": "chromium-browser",
+      "pss": 170302,
+      "uss": 141376,
+      "rss": 279312
+     },
+     {
+      "pid": 31629,
+      "kind": "gpu-process",
+      "pss": 69946,
+      "uss": 43280,
+      "rss": 154832
+     },
+     {
+      "pid": 31631,
+      "kind": "utility (network)",
+      "pss": 45968,
+      "uss": 33968,
+      "rss": 103872
+     },
+     {
+      "pid": 31638,
+      "kind": "utility (storage)",
+      "pss": 25378,
+      "uss": 13808,
+      "rss": 76592
+     },
+     {
+      "pid": 31590,
+      "kind": "zygote",
+      "pss": 17756,
+      "uss": 1856,
+      "rss": 69904
+     },
+     {
+      "pid": 31591,
+      "kind": "zygote",
+      "pss": 11318,
+      "uss": 752,
+      "rss": 70224
+     },
+     {
+      "pid": 31593,
+      "kind": "zygote",
+      "pss": 7692,
+      "uss": 672,
+      "rss": 30272
+     },
+     {
+      "pid": 31581,
+      "kind": "cat",
+      "pss": 313,
+      "uss": 192,
+      "rss": 1792
+     },
+     {
+      "pid": 31580,
+      "kind": "cat",
+      "pss": 299,
+      "uss": 176,
+      "rss": 1792
+     }
+    ],
+    "page_seconds": 99.8,
+    "serve.py": 20946
+   },
+   "reopen-synced": {
+    "pss": 518137,
+    "uss": 383376,
+    "rss": 1026496,
+    "processes": [
+     {
+      "pid": 32207,
+      "kind": "renderer",
+      "pss": 189378,
+      "uss": 166208,
+      "rss": 260352
+     },
+     {
+      "pid": 32082,
+      "kind": "chromium-browser",
+      "pss": 166343,
+      "uss": 138672,
+      "rss": 273456
+     },
+     {
+      "pid": 32136,
+      "kind": "gpu-process",
+      "pss": 59240,
+      "uss": 32832,
+      "rss": 143456
+     },
+     {
+      "pid": 32138,
+      "kind": "utility (network)",
+      "pss": 45738,
+      "uss": 33696,
+      "rss": 103376
+     },
+     {
+      "pid": 32145,
+      "kind": "utility (storage)",
+      "pss": 20103,
+      "uss": 8352,
+      "rss": 71936
+     },
+     {
+      "pid": 32097,
+      "kind": "zygote",
+      "pss": 17743,
+      "uss": 1824,
+      "rss": 69888
+     },
+     {
+      "pid": 32098,
+      "kind": "zygote",
+      "pss": 11310,
+      "uss": 768,
+      "rss": 70208
+     },
+     {
+      "pid": 32100,
+      "kind": "zygote",
+      "pss": 7675,
+      "uss": 656,
+      "rss": 30272
+     },
+     {
+      "pid": 32088,
+      "kind": "cat",
+      "pss": 310,
+      "uss": 192,
+      "rss": 1776
+     },
+     {
+      "pid": 32087,
+      "kind": "cat",
+      "pss": 297,
+      "uss": 176,
+      "rss": 1776
+     }
+    ],
+    "page_seconds": 3.6,
+    "serve.py": 19267
+   },
+   "reopen-visited": {
+    "pss": 520849,
+    "uss": 385056,
+    "rss": 1031104,
+    "processes": [
+     {
+      "pid": 32207,
+      "kind": "renderer",
+      "pss": 192518,
+      "uss": 168736,
+      "rss": 264400
+     },
+     {
+      "pid": 32082,
+      "kind": "chromium-browser",
+      "pss": 165830,
+      "uss": 137760,
+      "rss": 273568
+     },
+     {
+      "pid": 32136,
+      "kind": "gpu-process",
+      "pss": 59785,
+      "uss": 33328,
+      "rss": 144128
+     },
+     {
+      "pid": 32138,
+      "kind": "utility (network)",
+      "pss": 45525,
+      "uss": 33456,
+      "rss": 103328
+     },
+     {
+      "pid": 32145,
+      "kind": "utility (storage)",
+      "pss": 19882,
+      "uss": 8128,
+      "rss": 71760
+     },
+     {
+      "pid": 32097,
+      "kind": "zygote",
+      "pss": 17745,
+      "uss": 1856,
+      "rss": 69888
+     },
+     {
+      "pid": 32098,
+      "kind": "zygote",
+      "pss": 11297,
+      "uss": 768,
+      "rss": 70208
+     },
+     {
+      "pid": 32100,
+      "kind": "zygote",
+      "pss": 7675,
+      "uss": 656,
+      "rss": 30272
+     },
+     {
+      "pid": 32088,
+      "kind": "cat",
+      "pss": 303,
+      "uss": 192,
+      "rss": 1776
+     },
+     {
+      "pid": 32087,
+      "kind": "cat",
+      "pss": 289,
+      "uss": 176,
+      "rss": 1776
+     }
+    ],
+    "page_seconds": 61.9,
+    "serve.py": 19255
+   },
+   "reopen-idle-2min": {
+    "pss": 518550,
+    "uss": 382288,
+    "rss": 1029312,
+    "processes": [
+     {
+      "pid": 32207,
+      "kind": "renderer",
+      "pss": 190256,
+      "uss": 166320,
+      "rss": 262320
+     },
+     {
+      "pid": 32082,
+      "kind": "chromium-browser",
+      "pss": 165673,
+      "uss": 137504,
+      "rss": 273536
+     },
+     {
+      "pid": 32136,
+      "kind": "gpu-process",
+      "pss": 59960,
+      "uss": 33344,
+      "rss": 144512
+     },
+     {
+      "pid": 32138,
+      "kind": "utility (network)",
+      "pss": 45409,
+      "uss": 33312,
+      "rss": 103248
+     },
+     {
+      "pid": 32145,
+      "kind": "utility (storage)",
+      "pss": 19886,
+      "uss": 8128,
+      "rss": 71760
+     },
+     {
+      "pid": 32097,
+      "kind": "zygote",
+      "pss": 17759,
+      "uss": 1872,
+      "rss": 69888
+     },
+     {
+      "pid": 32098,
+      "kind": "zygote",
+      "pss": 11305,
+      "uss": 768,
+      "rss": 70208
+     },
+     {
+      "pid": 32100,
+      "kind": "zygote",
+      "pss": 7679,
+      "uss": 656,
+      "rss": 30272
+     },
+     {
+      "pid": 32088,
+      "kind": "cat",
+      "pss": 326,
+      "uss": 208,
+      "rss": 1792
+     },
+     {
+      "pid": 32087,
+      "kind": "cat",
+      "pss": 297,
+      "uss": 176,
+      "rss": 1776
+     }
+    ],
+    "page_seconds": 181.9,
+    "serve.py": 19267
+   }
+  },
+  "error": null
+ },
+ {
+  "variant": "tauri",
+  "phases": {
+   "fresh-login-screen": {
+    "pss": 306289,
+    "uss": 267200,
+    "rss": 476288,
+    "processes": [
+     {
+      "pid": 33146,
+      "kind": "WebKitWebProcess",
+      "pss": 202754,
+      "uss": 187552,
+      "rss": 270128
+     },
+     {
+      "pid": 33112,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78802,
+      "uss": 62768,
+      "rss": 149296
+     },
+     {
+      "pid": 33135,
+      "kind": "WebKitNetworkProcess",
+      "pss": 24733,
+      "uss": 16880,
+      "rss": 56864
+     }
+    ],
+    "page_seconds": 0.5
+   },
+   "fresh-synced": {
+    "pss": 879434,
+    "uss": 839424,
+    "rss": 1051408,
+    "processes": [
+     {
+      "pid": 33146,
+      "kind": "WebKitWebProcess",
+      "pss": 761812,
+      "uss": 746128,
+      "rss": 830384
+     },
+     {
+      "pid": 33112,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78717,
+      "uss": 62704,
+      "rss": 149360
+     },
+     {
+      "pid": 33135,
+      "kind": "WebKitNetworkProcess",
+      "pss": 38905,
+      "uss": 30592,
+      "rss": 71664
+     }
+    ],
+    "page_seconds": 38.0
+   },
+   "fresh-visited": {
+    "pss": 3904162,
+    "uss": 3864128,
+    "rss": 4076304,
+    "processes": [
+     {
+      "pid": 33146,
+      "kind": "WebKitWebProcess",
+      "pss": 3786720,
+      "uss": 3771008,
+      "rss": 3855456
+     },
+     {
+      "pid": 33112,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78683,
+      "uss": 62672,
+      "rss": 149328
+     },
+     {
+      "pid": 33135,
+      "kind": "WebKitNetworkProcess",
+      "pss": 38759,
+      "uss": 30448,
+      "rss": 71520
+     }
+    ],
+    "page_seconds": 97.6
+   },
+   "reopen-synced": {
+    "pss": 354136,
+    "uss": 315248,
+    "rss": 523280,
+    "processes": [
+     {
+      "pid": 33602,
+      "kind": "WebKitWebProcess",
+      "pss": 242224,
+      "uss": 227104,
+      "rss": 309360
+     },
+     {
+      "pid": 33571,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 86953,
+      "uss": 71120,
+      "rss": 156736
+     },
+     {
+      "pid": 33596,
+      "kind": "WebKitNetworkProcess",
+      "pss": 24959,
+      "uss": 17024,
+      "rss": 57184
+     }
+    ],
+    "page_seconds": 3.5
+   },
+   "reopen-visited": {
+    "pss": 748603,
+    "uss": 709536,
+    "rss": 918464,
+    "processes": [
+     {
+      "pid": 33602,
+      "kind": "WebKitWebProcess",
+      "pss": 636664,
+      "uss": 621344,
+      "rss": 704496
+     },
+     {
+      "pid": 33571,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 86926,
+      "uss": 71104,
+      "rss": 156720
+     },
+     {
+      "pid": 33596,
+      "kind": "WebKitNetworkProcess",
+      "pss": 25013,
+      "uss": 17088,
+      "rss": 57248
+     }
+    ],
+    "page_seconds": 61.8
+   },
+   "reopen-idle-2min": {
+    "pss": 748635,
+    "uss": 709568,
+    "rss": 918496,
+    "processes": [
+     {
+      "pid": 33602,
+      "kind": "WebKitWebProcess",
+      "pss": 636664,
+      "uss": 621344,
+      "rss": 704496
+     },
+     {
+      "pid": 33571,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 86862,
+      "uss": 71040,
+      "rss": 156656
+     },
+     {
+      "pid": 33596,
+      "kind": "WebKitNetworkProcess",
+      "pss": 25109,
+      "uss": 17184,
+      "rss": 57344
+     }
+    ],
+    "page_seconds": 181.9
+   }
+  },
+  "error": null
+ },
+ {
+  "variant": "chromium",
+  "phases": {
+   "fresh-login-screen": {
+    "pss": 492799,
+    "uss": 334896,
+    "rss": 1191568,
+    "processes": [
+     {
+      "pid": 34198,
+      "kind": "chromium-browser",
+      "pss": 164727,
+      "uss": 139392,
+      "rss": 275728
+     },
+     {
+      "pid": 34273,
+      "kind": "renderer",
+      "pss": 121647,
+      "uss": 96384,
+      "rss": 211968
+     },
+     {
+      "pid": 34252,
+      "kind": "gpu-process",
+      "pss": 61845,
+      "uss": 36864,
+      "rss": 147952
+     },
+     {
+      "pid": 34254,
+      "kind": "utility (network)",
+      "pss": 44654,
+      "uss": 34416,
+      "rss": 103584
+     },
+     {
+      "pid": 34308,
+      "kind": "renderer",
+      "pss": 28240,
+      "uss": 10864,
+      "rss": 106496
+     },
+     {
+      "pid": 34310,
+      "kind": "renderer",
+      "pss": 28200,
+      "uss": 10512,
+      "rss": 106688
+     },
+     {
+      "pid": 34213,
+      "kind": "zygote",
+      "pss": 17277,
+      "uss": 1840,
+      "rss": 69904
+     },
+     {
+      "pid": 34262,
+      "kind": "utility (storage)",
+      "pss": 11378,
+      "uss": 2976,
+      "rss": 65552
+     },
+     {
+      "pid": 34214,
+      "kind": "zygote",
+      "pss": 8764,
+      "uss": 768,
+      "rss": 70064
+     },
+     {
+      "pid": 34216,
+      "kind": "zygote",
+      "pss": 5467,
+      "uss": 512,
+      "rss": 30064
+     },
+     {
+      "pid": 34204,
+      "kind": "cat",
+      "pss": 308,
+      "uss": 192,
+      "rss": 1792
+     },
+     {
+      "pid": 34203,
+      "kind": "cat",
+      "pss": 292,
+      "uss": 176,
+      "rss": 1776
+     }
+    ],
+    "page_seconds": 0.6,
+    "serve.py": 21145
+   },
+   "fresh-synced": {
+    "pss": 851586,
+    "uss": 714288,
+    "rss": 1363520,
+    "processes": [
+     {
+      "pid": 34273,
+      "kind": "renderer",
+      "pss": 507816,
+      "uss": 483008,
+      "rss": 581216
+     },
+     {
+      "pid": 34198,
+      "kind": "chromium-browser",
+      "pss": 170066,
+      "uss": 141360,
+      "rss": 278672
+     },
+     {
+      "pid": 34252,
+      "kind": "gpu-process",
+      "pss": 69368,
+      "uss": 42800,
+      "rss": 154096
+     },
+     {
+      "pid": 34254,
+      "kind": "utility (network)",
+      "pss": 46721,
+      "uss": 34736,
+      "rss": 104448
+     },
+     {
+      "pid": 34262,
+      "kind": "utility (storage)",
+      "pss": 20246,
+      "uss": 8736,
+      "rss": 71360
+     },
+     {
+      "pid": 34213,
+      "kind": "zygote",
+      "pss": 17798,
+      "uss": 1840,
+      "rss": 69904
+     },
+     {
+      "pid": 34214,
+      "kind": "zygote",
+      "pss": 11292,
+      "uss": 768,
+      "rss": 70064
+     },
+     {
+      "pid": 34216,
+      "kind": "zygote",
+      "pss": 7671,
+      "uss": 672,
+      "rss": 30192
+     },
+     {
+      "pid": 34204,
+      "kind": "cat",
+      "pss": 312,
+      "uss": 192,
+      "rss": 1792
+     },
+     {
+      "pid": 34203,
+      "kind": "cat",
+      "pss": 296,
+      "uss": 176,
+      "rss": 1776
+     }
+    ],
+    "page_seconds": 39.8,
+    "serve.py": 21156
+   },
+   "fresh-visited": {
+    "pss": 1260028,
+    "uss": 1121984,
+    "rss": 1773200,
+    "processes": [
+     {
+      "pid": 34273,
+      "kind": "renderer",
+      "pss": 912939,
+      "uss": 887952,
+      "rss": 986752
+     },
+     {
+      "pid": 34198,
+      "kind": "chromium-browser",
+      "pss": 168240,
+      "uss": 139328,
+      "rss": 277104
+     },
+     {
+      "pid": 34252,
+      "kind": "gpu-process",
+      "pss": 70002,
+      "uss": 43216,
+      "rss": 155056
+     },
+     {
+      "pid": 34254,
+      "kind": "utility (network)",
+      "pss": 46063,
+      "uss": 33984,
+      "rss": 103952
+     },
+     {
+      "pid": 34262,
+      "kind": "utility (storage)",
+      "pss": 25378,
+      "uss": 13808,
+      "rss": 76608
+     },
+     {
+      "pid": 34213,
+      "kind": "zygote",
+      "pss": 17824,
+      "uss": 1888,
+      "rss": 69904
+     },
+     {
+      "pid": 34214,
+      "kind": "zygote",
+      "pss": 11297,
+      "uss": 768,
+      "rss": 70064
+     },
+     {
+      "pid": 34216,
+      "kind": "zygote",
+      "pss": 7675,
+      "uss": 672,
+      "rss": 30192
+     },
+     {
+      "pid": 34204,
+      "kind": "cat",
+      "pss": 313,
+      "uss": 192,
+      "rss": 1792
+     },
+     {
+      "pid": 34203,
+      "kind": "cat",
+      "pss": 297,
+      "uss": 176,
+      "rss": 1776
+     }
+    ],
+    "page_seconds": 100.0,
+    "serve.py": 21157
+   },
+   "reopen-synced": {
+    "pss": 517235,
+    "uss": 382384,
+    "rss": 1025088,
+    "processes": [
+     {
+      "pid": 34841,
+      "kind": "renderer",
+      "pss": 188376,
+      "uss": 165216,
+      "rss": 259264
+     },
+     {
+      "pid": 34719,
+      "kind": "chromium-browser",
+      "pss": 166319,
+      "uss": 138640,
+      "rss": 273280
+     },
+     {
+      "pid": 34770,
+      "kind": "gpu-process",
+      "pss": 59205,
+      "uss": 32784,
+      "rss": 143408
+     },
+     {
+      "pid": 34772,
+      "kind": "utility (network)",
+      "pss": 45869,
+      "uss": 33776,
+      "rss": 103488
+     },
+     {
+      "pid": 34780,
+      "kind": "utility (storage)",
+      "pss": 20090,
+      "uss": 8336,
+      "rss": 71920
+     },
+     {
+      "pid": 34734,
+      "kind": "zygote",
+      "pss": 17806,
+      "uss": 1840,
+      "rss": 69904
+     },
+     {
+      "pid": 34735,
+      "kind": "zygote",
+      "pss": 11300,
+      "uss": 768,
+      "rss": 70064
+     },
+     {
+      "pid": 34737,
+      "kind": "zygote",
+      "pss": 7662,
+      "uss": 656,
+      "rss": 30192
+     },
+     {
+      "pid": 34724,
+      "kind": "cat",
+      "pss": 312,
+      "uss": 192,
+      "rss": 1792
+     },
+     {
+      "pid": 34725,
+      "kind": "cat",
+      "pss": 296,
+      "uss": 176,
+      "rss": 1776
+     }
+    ],
+    "page_seconds": 3.6,
+    "serve.py": 19363
+   },
+   "reopen-visited": {
+    "pss": 605095,
+    "uss": 469136,
+    "rss": 1114800,
+    "processes": [
+     {
+      "pid": 34841,
+      "kind": "renderer",
+      "pss": 276440,
+      "uss": 252656,
+      "rss": 348256
+     },
+     {
+      "pid": 34719,
+      "kind": "chromium-browser",
+      "pss": 165897,
+      "uss": 137808,
+      "rss": 273472
+     },
+     {
+      "pid": 34770,
+      "kind": "gpu-process",
+      "pss": 59819,
+      "uss": 33344,
+      "rss": 144144
+     },
+     {
+      "pid": 34772,
+      "kind": "utility (network)",
+      "pss": 45666,
+      "uss": 33536,
+      "rss": 103440
+     },
+     {
+      "pid": 34780,
+      "kind": "utility (storage)",
+      "pss": 19889,
+      "uss": 8128,
+      "rss": 71760
+     },
+     {
+      "pid": 34734,
+      "kind": "zygote",
+      "pss": 17817,
+      "uss": 1872,
+      "rss": 69904
+     },
+     {
+      "pid": 34735,
+      "kind": "zygote",
+      "pss": 11296,
+      "uss": 768,
+      "rss": 70064
+     },
+     {
+      "pid": 34737,
+      "kind": "zygote",
+      "pss": 7663,
+      "uss": 656,
+      "rss": 30192
+     },
+     {
+      "pid": 34724,
+      "kind": "cat",
+      "pss": 312,
+      "uss": 192,
+      "rss": 1792
+     },
+     {
+      "pid": 34725,
+      "kind": "cat",
+      "pss": 296,
+      "uss": 176,
+      "rss": 1776
+     }
+    ],
+    "page_seconds": 61.9,
+    "serve.py": 19363
+   },
+   "reopen-idle-2min": {
+    "pss": 601738,
+    "uss": 465600,
+    "rss": 1111744,
+    "processes": [
+     {
+      "pid": 34841,
+      "kind": "renderer",
+      "pss": 273022,
+      "uss": 249216,
+      "rss": 344880
+     },
+     {
+      "pid": 34719,
+      "kind": "chromium-browser",
+      "pss": 165787,
+      "uss": 137680,
+      "rss": 273408
+     },
+     {
+      "pid": 34770,
+      "kind": "gpu-process",
+      "pss": 60053,
+      "uss": 33456,
+      "rss": 144560
+     },
+     {
+      "pid": 34772,
+      "kind": "utility (network)",
+      "pss": 45583,
+      "uss": 33424,
+      "rss": 103392
+     },
+     {
+      "pid": 34780,
+      "kind": "utility (storage)",
+      "pss": 19889,
+      "uss": 8128,
+      "rss": 71760
+     },
+     {
+      "pid": 34734,
+      "kind": "zygote",
+      "pss": 17822,
+      "uss": 1888,
+      "rss": 69904
+     },
+     {
+      "pid": 34735,
+      "kind": "zygote",
+      "pss": 11293,
+      "uss": 768,
+      "rss": 70064
+     },
+     {
+      "pid": 34737,
+      "kind": "zygote",
+      "pss": 7663,
+      "uss": 656,
+      "rss": 30192
+     },
+     {
+      "pid": 34724,
+      "kind": "cat",
+      "pss": 313,
+      "uss": 192,
+      "rss": 1792
+     },
+     {
+      "pid": 34725,
+      "kind": "cat",
+      "pss": 313,
+      "uss": 192,
+      "rss": 1792
+     }
+    ],
+    "page_seconds": 181.9,
+    "serve.py": 19364
+   }
+  },
+  "error": null
+ },
+ {
+  "variant": "tauri",
+  "phases": {
+   "fresh-login-screen": {
+    "pss": 306693,
+    "uss": 267552,
+    "rss": 476768,
+    "processes": [
+     {
+      "pid": 35435,
+      "kind": "WebKitWebProcess",
+      "pss": 202926,
+      "uss": 187712,
+      "rss": 270320
+     },
+     {
+      "pid": 35407,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 79046,
+      "uss": 62976,
+      "rss": 149600
+     },
+     {
+      "pid": 35429,
+      "kind": "WebKitNetworkProcess",
+      "pss": 24721,
+      "uss": 16864,
+      "rss": 56848
+     }
+    ],
+    "page_seconds": 0.5
+   },
+   "fresh-synced": {
+    "pss": 872938,
+    "uss": 832816,
+    "rss": 1045040,
+    "processes": [
+     {
+      "pid": 35435,
+      "kind": "WebKitWebProcess",
+      "pss": 755067,
+      "uss": 739344,
+      "rss": 823680
+     },
+     {
+      "pid": 35407,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78994,
+      "uss": 62912,
+      "rss": 149728
+     },
+     {
+      "pid": 35429,
+      "kind": "WebKitNetworkProcess",
+      "pss": 38877,
+      "uss": 30560,
+      "rss": 71632
+     }
+    ],
+    "page_seconds": 38.2
+   },
+   "fresh-visited": {
+    "pss": 3888575,
+    "uss": 3848432,
+    "rss": 4060848,
+    "processes": [
+     {
+      "pid": 35435,
+      "kind": "WebKitWebProcess",
+      "pss": 3770886,
+      "uss": 3755136,
+      "rss": 3839664
+     },
+     {
+      "pid": 35407,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78959,
+      "uss": 62880,
+      "rss": 149696
+     },
+     {
+      "pid": 35429,
+      "kind": "WebKitNetworkProcess",
+      "pss": 38730,
+      "uss": 30416,
+      "rss": 71488
+     }
+    ],
+    "page_seconds": 97.6
+   },
+   "reopen-synced": {
+    "pss": 344831,
+    "uss": 305904,
+    "rss": 514032,
+    "processes": [
+     {
+      "pid": 35903,
+      "kind": "WebKitWebProcess",
+      "pss": 241647,
+      "uss": 226528,
+      "rss": 308784
+     },
+     {
+      "pid": 35867,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78250,
+      "uss": 62384,
+      "rss": 148080
+     },
+     {
+      "pid": 35892,
+      "kind": "WebKitNetworkProcess",
+      "pss": 24934,
+      "uss": 16992,
+      "rss": 57168
+     }
+    ],
+    "page_seconds": 3.5
+   },
+   "reopen-visited": {
+    "pss": 746675,
+    "uss": 707504,
+    "rss": 916656,
+    "processes": [
+     {
+      "pid": 35903,
+      "kind": "WebKitWebProcess",
+      "pss": 643272,
+      "uss": 627920,
+      "rss": 711136
+     },
+     {
+      "pid": 35867,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 78240,
+      "uss": 62384,
+      "rss": 148080
+     },
+     {
+      "pid": 35892,
+      "kind": "WebKitNetworkProcess",
+      "pss": 25163,
+      "uss": 17200,
+      "rss": 57440
+     }
+    ],
+    "page_seconds": 61.8
+   },
+   "reopen-idle-2min": {
+    "pss": 745052,
+    "uss": 705904,
+    "rss": 914704,
+    "processes": [
+     {
+      "pid": 35903,
+      "kind": "WebKitWebProcess",
+      "pss": 642325,
+      "uss": 626992,
+      "rss": 710080
+     },
+     {
+      "pid": 35867,
+      "kind": "ciphwren-desktop-tauri-prototype",
+      "pss": 77663,
+      "uss": 61808,
+      "rss": 147376
+     },
+     {
+      "pid": 35892,
+      "kind": "WebKitNetworkProcess",
+      "pss": 25064,
+      "uss": 17104,
+      "rss": 57248
+     }
+    ],
+    "page_seconds": 181.8
+   }
+  },
+  "error": null
+ },
+ {
+  "variant": "chromium",
+  "phases": {
+   "fresh-login-screen": {
+    "pss": 495637,
+    "uss": 337856,
+    "rss": 1194304,
+    "processes": [
+     {
+      "pid": 36483,
+      "kind": "chromium-browser",
+      "pss": 167155,
+      "uss": 141856,
+      "rss": 278048
+     },
+     {
+      "pid": 36563,
+      "kind": "renderer",
+      "pss": 122064,
+      "uss": 96816,
+      "rss": 212352
+     },
+     {
+      "pid": 36542,
+      "kind": "gpu-process",
+      "pss": 61792,
+      "uss": 36832,
+      "rss": 147856
+     },
+     {
+      "pid": 36544,
+      "kind": "utility (network)",
+      "pss": 44772,
+      "uss": 34592,
+      "rss": 103696
+     },
+     {
+      "pid": 36597,
+      "kind": "renderer",
+      "pss": 28204,
+      "uss": 10512,
+      "rss": 106720
+     },
+     {
+      "pid": 36594,
+      "kind": "renderer",
+      "pss": 28195,
+      "uss": 10816,
+      "rss": 106480
+     },
+     {
+      "pid": 36498,
+      "kind": "zygote",
+      "pss": 17201,
+      "uss": 1824,
+      "rss": 69744
+     },
+     {
+      "pid": 36552,
+      "kind": "utility (storage)",
+      "pss": 11369,
+      "uss": 2960,
+      "rss": 65520
+     },
+     {
+      "pid": 36499,
+      "kind": "zygote",
+      "pss": 8788,
+      "uss": 752,
+      "rss": 70176
+     },
+     {
+      "pid": 36501,
+      "kind": "zygote",
+      "pss": 5478,
+      "uss": 512,
+      "rss": 30128
+     },
+     {
+      "pid": 36489,
+      "kind": "cat",
+      "pss": 312,
+      "uss": 192,
+      "rss": 1808
+     },
+     {
+      "pid": 36488,
+      "kind": "cat",
+      "pss": 307,
+      "uss": 192,
+      "rss": 1776
+     }
+    ],
+    "page_seconds": 0.5,
+    "serve.py": 21078
+   },
+   "fresh-synced": {
+    "pss": 852492,
+    "uss": 715248,
+    "rss": 1364224,
+    "processes": [
+     {
+      "pid": 36563,
+      "kind": "renderer",
+      "pss": 504723,
+      "uss": 479968,
+      "rss": 578016
+     },
+     {
+      "pid": 36483,
+      "kind": "chromium-browser",
+      "pss": 173417,
+      "uss": 144736,
+      "rss": 281920
+     },
+     {
+      "pid": 36542,
+      "kind": "gpu-process",
+      "pss": 69828,
+      "uss": 43248,
+      "rss": 154544
+     },
+     {
+      "pid": 36544,
+      "kind": "utility (network)",
+      "pss": 46902,
+      "uss": 34928,
+      "rss": 104640
+     },
+     {
+      "pid": 36552,
+      "kind": "utility (storage)",
+      "pss": 20252,
+      "uss": 8736,
+      "rss": 71344
+     },
+     {
+      "pid": 36498,
+      "kind": "zygote",
+      "pss": 17732,
+      "uss": 1824,
+      "rss": 69744
+     },
+     {
+      "pid": 36499,
+      "kind": "zygote",
+      "pss": 11322,
+      "uss": 752,
+      "rss": 70176
+     },
+     {
+      "pid": 36501,
+      "kind": "zygote",
+      "pss": 7688,
+      "uss": 672,
+      "rss": 30256
+     },
+     {
+      "pid": 36489,
+      "kind": "cat",
+      "pss": 316,
+      "uss": 192,
+      "rss": 1808
+     },
+     {
+      "pid": 36488,
+      "kind": "cat",
+      "pss": 312,
+      "uss": 192,
+      "rss": 1776
+     }
+    ],
+    "page_seconds": 39.7,
+    "serve.py": 21091
+   },
+   "fresh-visited": {
+    "pss": 1289363,
+    "uss": 1151632,
+    "rss": 1801952,
+    "processes": [
+     {
+      "pid": 36563,
+      "kind": "renderer",
+      "pss": 939593,
+      "uss": 914704,
+      "rss": 1013136
+     },
+     {
+      "pid": 36483,
+      "kind": "chromium-browser",
+      "pss": 170940,
+      "uss": 142112,
+      "rss": 279680
+     },
+     {
+      "pid": 36542,
+      "kind": "gpu-process",
+      "pss": 69988,
+      "uss": 43312,
+      "rss": 154848
+     },
+     {
+      "pid": 36544,
+      "kind": "utility (network)",
+      "pss": 46067,
+      "uss": 34032,
+      "rss": 103936
+     },
+     {
+      "pid": 36552,
+      "kind": "utility (storage)",
+      "pss": 25381,
+      "uss": 13808,
+      "rss": 76592
+     },
+     {
+      "pid": 36498,
+      "kind": "zygote",
+      "pss": 17748,
+      "uss": 1856,
+      "rss": 69744
+     },
+     {
+      "pid": 36499,
+      "kind": "zygote",
+      "pss": 11326,
+      "uss": 752,
+      "rss": 70176
+     },
+     {
+      "pid": 36501,
+      "kind": "zygote",
+      "pss": 7692,
+      "uss": 672,
+      "rss": 30256
+     },
+     {
+      "pid": 36489,
+      "kind": "cat",
+      "pss": 316,
+      "uss": 192,
+      "rss": 1808
+     },
+     {
+      "pid": 36488,
+      "kind": "cat",
+      "pss": 312,
+      "uss": 192,
+      "rss": 1776
+     }
+    ],
+    "page_seconds": 100.0,
+    "serve.py": 21091
+   },
+   "reopen-synced": {
+    "pss": 518712,
+    "uss": 383792,
+    "rss": 1026560,
+    "processes": [
+     {
+      "pid": 37090,
+      "kind": "renderer",
+      "pss": 188030,
+      "uss": 164848,
+      "rss": 258928
+     },
+     {
+      "pid": 36971,
+      "kind": "chromium-browser",
+      "pss": 168177,
+      "uss": 140496,
+      "rss": 275136
+     },
+     {
+      "pid": 37022,
+      "kind": "gpu-process",
+      "pss": 59169,
+      "uss": 32752,
+      "rss": 143376
+     },
+     {
+      "pid": 37024,
+      "kind": "utility (network)",
+      "pss": 45825,
+      "uss": 33728,
+      "rss": 103440
+     },
+     {
+      "pid": 37032,
+      "kind": "utility (storage)",
+      "pss": 20125,
+      "uss": 8368,
+      "rss": 71936
+     },
+     {
+      "pid": 36986,
+      "kind": "zygote",
+      "pss": 17808,
+      "uss": 1840,
+      "rss": 69904
+     },
+     {
+      "pid": 36987,
+      "kind": "zygote",
+      "pss": 11309,
+      "uss": 752,
+      "rss": 70080
+     },
+     {
+      "pid": 36989,
+      "kind": "zygote",
+      "pss": 7658,
+      "uss": 640,
+      "rss": 30192
+     },
+     {
+      "pid": 36976,
+      "kind": "cat",
+      "pss": 316,
+      "uss": 192,
+      "rss": 1808
+     },
+     {
+      "pid": 36977,
+      "kind": "cat",
+      "pss": 295,
+      "uss": 176,
+      "rss": 1760
+     }
+    ],
+    "page_seconds": 3.6,
+    "serve.py": 19359
+   },
+   "reopen-visited": {
+    "pss": 522086,
+    "uss": 386064,
+    "rss": 1031760,
+    "processes": [
+     {
+      "pid": 37090,
+      "kind": "renderer",
+      "pss": 191782,
+      "uss": 167984,
+      "rss": 263584
+     },
+     {
+      "pid": 36971,
+      "kind": "chromium-browser",
+      "pss": 167580,
+      "uss": 139488,
+      "rss": 275152
+     },
+     {
+      "pid": 37022,
+      "kind": "gpu-process",
+      "pss": 59767,
+      "uss": 33296,
+      "rss": 144096
+     },
+     {
+      "pid": 37024,
+      "kind": "utility (network)",
+      "pss": 45638,
+      "uss": 33504,
+      "rss": 103408
+     },
+     {
+      "pid": 37032,
+      "kind": "utility (storage)",
+      "pss": 19924,
+      "uss": 8160,
+      "rss": 71776
+     },
+     {
+      "pid": 36986,
+      "kind": "zygote",
+      "pss": 17819,
+      "uss": 1872,
+      "rss": 69904
+     },
+     {
+      "pid": 36987,
+      "kind": "zygote",
+      "pss": 11305,
+      "uss": 752,
+      "rss": 70080
+     },
+     {
+      "pid": 36989,
+      "kind": "zygote",
+      "pss": 7660,
+      "uss": 640,
+      "rss": 30192
+     },
+     {
+      "pid": 36976,
+      "kind": "cat",
+      "pss": 316,
+      "uss": 192,
+      "rss": 1808
+     },
+     {
+      "pid": 36977,
+      "kind": "cat",
+      "pss": 295,
+      "uss": 176,
+      "rss": 1760
+     }
+    ],
+    "page_seconds": 61.9,
+    "serve.py": 19359
+   },
+   "reopen-idle-2min": {
+    "pss": 521904,
+    "uss": 385696,
+    "rss": 1032000,
+    "processes": [
+     {
+      "pid": 37090,
+      "kind": "renderer",
+      "pss": 191450,
+      "uss": 167616,
+      "rss": 263408
+     },
+     {
+      "pid": 36971,
+      "kind": "chromium-browser",
+      "pss": 167532,
+      "uss": 139424,
+      "rss": 275152
+     },
+     {
+      "pid": 37022,
+      "kind": "gpu-process",
+      "pss": 60031,
+      "uss": 33440,
+      "rss": 144544
+     },
+     {
+      "pid": 37024,
+      "kind": "utility (network)",
+      "pss": 45554,
+      "uss": 33392,
+      "rss": 103360
+     },
+     {
+      "pid": 37032,
+      "kind": "utility (storage)",
+      "pss": 19924,
+      "uss": 8160,
+      "rss": 71776
+     },
+     {
+      "pid": 36986,
+      "kind": "zygote",
+      "pss": 17824,
+      "uss": 1888,
+      "rss": 69904
+     },
+     {
+      "pid": 36987,
+      "kind": "zygote",
+      "pss": 11302,
+      "uss": 752,
+      "rss": 70080
+     },
+     {
+      "pid": 36989,
+      "kind": "zygote",
+      "pss": 7660,
+      "uss": 640,
+      "rss": 30192
+     },
+     {
+      "pid": 36976,
+      "kind": "cat",
+      "pss": 316,
+      "uss": 192,
+      "rss": 1808
+     },
+     {
+      "pid": 36977,
+      "kind": "cat",
+      "pss": 311,
+      "uss": 192,
+      "rss": 1776
+     }
+    ],
+    "page_seconds": 182.0,
+    "serve.py": 19358
+   }
+  },
+  "error": null
+ }
+]
