@@ -51,6 +51,17 @@ function subscribe(listener: () => void) {
 
 const getVersion = () => version;
 
+// Forgets the notes read for searching (on logging out: they're the decrypted contents)
+export function resetNoteIndex() {
+  next = undefined;
+  index.removeAll();
+  contents.clear();
+  indexedFrom.clear();
+  indexedFor = undefined;
+  version++;
+  listeners.forEach((listener) => listener());
+}
+
 // Brings the index up to date with the notes: adds the new ones, reads again the changed ones, and
 // drops the ones that are gone. One update runs at a time; asking during one updates again after it.
 async function updateIndex(etebase: Etebase.Account, collections: Cache["collections"], items: Cache["items"]) {
@@ -63,12 +74,12 @@ async function updateIndex(etebase: Etebase.Account, collections: Cache["collect
     while (next) {
       const current = next;
       next = undefined;
-      if (current.etebase !== indexedFor) {
+      if (indexedFor && (current.etebase !== indexedFor)) {
         index.removeAll();
         contents.clear();
         indexedFrom.clear();
-        indexedFor = current.etebase;
       }
+      indexedFor = current.etebase;
       const colMgr = current.etebase.getCollectionManager();
       const seen = new Set<string>();
       let changed = false;
@@ -87,8 +98,19 @@ async function updateIndex(etebase: Etebase.Account, collections: Cache["collect
           if (indexedFrom.get(id) === cachedItem.cache) {
             continue;
           }
-          // FIXME We need to remove the markdown formatting and the repeated new lines to have nicer results
-          const content = await itemMgr.cacheLoad(cachedItem.cache).getContent(Etebase.OutputFormat.String);
+          let content: string;
+          try {
+            // FIXME We need to remove the markdown formatting and the repeated new lines to have nicer results
+            content = await itemMgr.cacheLoad(cachedItem.cache).getContent(Etebase.OutputFormat.String);
+          } catch (e) {
+            // (a note that can't be read isn't searched; the others still are)
+            console.warn("Can't read a note for searching", id, e);
+            continue;
+          }
+          if (indexedFor !== current.etebase) {
+            // (logged out meanwhile)
+            break;
+          }
           const doc = { name: cachedItem.meta.name || untitled, content, id };
           if (indexedFrom.has(id)) {
             index.replace(doc);
@@ -100,7 +122,7 @@ async function updateIndex(etebase: Etebase.Account, collections: Cache["collect
           changed = true;
         }
       }
-      if (!next) {
+      if (!next && (indexedFor === current.etebase)) {
         for (const id of [...indexedFrom.keys()]) {
           if (!seen.has(id)) {
             index.discard(id);
