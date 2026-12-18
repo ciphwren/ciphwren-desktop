@@ -2,7 +2,7 @@
 // calendar, a task list and an address book from the wizard; what's on the server shows up in the
 // app (repeating events on every week); and what's made or changed in the app gets to the server.
 // It uses an account of its own (made for each run), so the notes of the other tests are not touched.
-const { launch, session, run, check, config, Etebase, unique, newAccount, waitFor } = require("../lib");
+const { launch, session, run, check, config, Etebase, unique, newAccount, waitFor, collectionOf } = require("../lib");
 
 const types = { notes: "etebase.md.note", calendar: "etebase.vevent", tasks: "etebase.vtodo", contacts: "etebase.vcard" };
 
@@ -406,6 +406,12 @@ run(async () => {
   check("which is on the server, with them invited", await waitForServer(etebase, (s) => s.some((x) => (x.type === types.calendar) &&
     x.contents.some((c) => c.includes(`SUMMARY:With Grace ${n} Hopper`) && /ATTENDEE;CN=Grace \d+ Hopper/.test(c)))), serverDetail(types.calendar)());
 
+  // A note that mentions the contact (for their page, below)
+  const notebook = await collectionOf(etebase, "etebase.md.note");
+  const noteMgr = etebase.getCollectionManager().getItemManager(notebook);
+  await noteMgr.batch([await noteMgr.create({ name: `Lunch ${n}`, mtime: Date.now() }, `Lunch with Grace about the compiler ${n}`)]);
+  await A.sync();
+
   // The search of the sidebar finds all kinds of things
   await vis('input[aria-label="Search"]').fill(`${n}`); await wait(3000);
   const results = async (kind) => {
@@ -416,6 +422,12 @@ run(async () => {
     (await results("Tasks")).includes(`Call mom ${n}`) && (await results("Contacts")).includes(`Grace ${n} Hopper`), await A.text());
   await p.getByRole("button", { name: `Contact Grace ${n} Hopper` }).first().click(); await wait(2500);
   check("and opens them", await A.has("US Navy"));
+  // The notes that mention them are only searched for when asked
+  const notesCard = p.locator('[data-testid="contact-notes"] >> visible=true');
+  check("the notes that mention a contact aren't searched before asking", !(await notesCard.innerText()).includes(`Lunch ${n}`) &&
+    (await p.locator('[data-testid="contact-find-notes"] >> visible=true').count() === 1), await notesCard.innerText());
+  await p.locator('[data-testid="contact-find-notes"] >> visible=true').click(); await wait(2500);
+  check("and are found when asked", (await notesCard.innerText()).includes(`Lunch ${n}`), await notesCard.innerText());
   await sidebar.getByRole("button", { name: "Clear the search" }).click(); await wait(1000);
 
   // The settings of the web app are in the settings of the notes: the date and time format

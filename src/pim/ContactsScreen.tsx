@@ -3,7 +3,7 @@
 
 import * as React from "react";
 import { ScrollView, StyleSheet, TextInput, View, useWindowDimensions } from "react-native";
-import { Text, TouchableRipple } from "react-native-paper";
+import { Button, Text, TouchableRipple } from "react-native-paper";
 import MaterialCommunityIcons from "@expo/vector-icons/MaterialCommunityIcons";
 import { RouteProp, useNavigation } from "@react-navigation/native";
 import { useSelector } from "react-redux";
@@ -99,7 +99,10 @@ function ContactDetails(props: { contact: ContactType }) {
   const tasks = usePimItems(etebase, C.tasksType, TaskType.parse);
   const today = startOfDay(new Date());
   const { occurrences } = useOccurrences(today, addDays(today, 90));
-  const notes = useNoteSearch(firstName, true);
+  // The notes are searched for them only when asked (it reads every note the first time), for this contact
+  const [findNotesFor, setFindNotesFor] = React.useState<string>();
+  const findingNotes = findNotesFor === contact.uid;
+  const notes = useNoteSearch(firstName, findingNotes);
   const groups = (contacts ?? []).filter((x) => x.group && x.members.includes(contact.uid)).map((x) => String(x.fn));
   const book = books.find((x) => x.colUid === contact.collectionUid);
   const lower = name.toLowerCase();
@@ -188,7 +191,11 @@ function ContactDetails(props: { contact: ContactType }) {
           ))}
         </Card>
         <Card title="Mentioned in notes" testID="contact-notes">
-          {(mentioned.length === 0) && empty(`No notes mention ${firstName} yet.`)}
+          {(!findingNotes) ? (
+            <Button mode="text" compact onPress={() => setFindNotesFor(contact.uid)} style={{ alignSelf: "flex-start" }} testID="contact-find-notes">
+              Find notes mentioning {firstName}
+            </Button>
+          ) : (mentioned.length === 0) && empty(`No notes mention ${firstName} yet.`)}
           {mentioned.map((x) => {
             const [colUid, itemUid] = String(x.id).split(":");
             const content = String(x.content ?? "").replace(/\s+/g, " ");
