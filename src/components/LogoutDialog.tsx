@@ -5,6 +5,7 @@ import { Paragraph } from "react-native-paper";
 
 import { persistor } from "../store";
 import { logout } from "../store/actions";
+import { resetNoteIndex } from "../search";
 
 import ConfirmationDialog from "../widgets/ConfirmationDialog";
 
@@ -23,6 +24,7 @@ export default function LogoutDialog(props: { visible: boolean, onDismiss: (logg
       onOk={async () => {
         // Here we log out regardless if we actually have an etesync
         dispatch(logout(etebase) as any);
+        resetNoteIndex();
 
         persistor.persist();
         // (written before the app is reloaded, which would drop the writes still waiting, and so

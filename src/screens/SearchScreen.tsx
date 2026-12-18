@@ -146,7 +146,7 @@ export default function Search(props: PropsType) {
   const theme = useTheme();
   const { active } = props;
   const [value, setValue] = React.useState("");
-  const entries = useNoteSearch(value, !syncGate);
+  const entries = useNoteSearch(value, !syncGate && (value.trim() !== ""));
   const navigation = useNavigation<DefaultNavigationProp>();
 
   React.useEffect(() => {

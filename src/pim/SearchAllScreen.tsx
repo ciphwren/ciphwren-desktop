@@ -46,7 +46,8 @@ export default function SearchAllScreen() {
   const sidebarShown = useSidebarShown();
   const fmt = useDateFormats();
   const cacheCollections = useSelector((state: StoreState) => state.cache.collections);
-  const notes = useNoteSearch(query, true);
+  // (the notes are read for searching only once something is searched for)
+  const notes = useNoteSearch(query, query.trim() !== "");
   const calendars = usePimCollections(C.calendarType);
   const lists = usePimCollections(C.tasksType);
   const events = usePimItems(etebase, C.calendarType, EventType.parse);
