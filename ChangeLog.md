@@ -23,6 +23,8 @@
 * A task of high priority is marked in red and one of medium priority in amber (they were orange and yellow), and so are a password that is too short and one that is okay when signing up
 * A right click on a task has "Edit" and "Delete"
 * A note written to do so can no longer make the viewer take very long to show it (markdown-it 14.3.3)
+* Searching notes reads them once, and only when you search; logging out forgets them, and a note that can't be read is skipped instead of stopping the search
+* The navigation follows the app's theme colours
 * The notes column of wide screens is made wider or narrower by dragging its edge, like the sidebar, and keeps its width
 * Messages at the bottom (e.g. "Bookmark deleted" with Undo) are a bar at most 560 pixels wide, centred, instead of across the whole window on wide screens, and on the dark theme they're dark navy with a cyan button instead of a light bar
 * A message with Undo has a line along its bottom that shrinks while the time to undo runs out
