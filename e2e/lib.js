@@ -211,8 +211,10 @@ exports.session = async (browser, tag, viewport = { width: 900, height: 700 }, o
   const text = async () => (await p.innerText("body")).replace(/\s+/g, " ");
   const wait = (ms) => p.waitForTimeout(ms);
   // Waits until the page has settled, but at most `max` ms: nothing on it changed for half a second
-  // and no sync is running (a visible Sync button is disabled while syncing). Never longer than the
-  // fixed pause it replaces, and usually much shorter.
+  // and no sync is running (a visible Sync button is disabled while syncing, the sidebar of wide
+  // screens says "Syncing…"). Never longer than the fixed pause it replaces, and usually much shorter.
+  // Screens without either (the note editor of narrow windows, Settings) don't show an upload that a
+  // save started: a test checking it on another device syncs that one until it's there.
   const settle = async (max) => {
     const end = Date.now() + max;
     for (;;) {
@@ -225,7 +227,8 @@ exports.session = async (browser, tag, viewport = { width: 900, height: 700 }, o
           const start = Date.now();
           let last = start;
           const syncing = () => [...document.querySelectorAll('[aria-label^="Sync"]')]
-            .some((e) => e.offsetParent && (e.getAttribute("aria-disabled") === "true" || e.disabled));
+            .some((e) => e.offsetParent && (e.getAttribute("aria-disabled") === "true" || e.disabled))
+            || document.body.innerText.includes("Syncing…");
           const seen = new MutationObserver(() => {
             last = Date.now();
           });
