@@ -45,7 +45,7 @@ run(async () => {
   await side("Contacts").click(); await wait(3000);
   check("the contacts work too", !(await body()).includes("Something went wrong") && (await body()).includes("Contacts"));
   check("what's in them isn't shown", !(await body()).includes(secret));
-  const stored = await p.evaluate(() => Object.keys(localStorage).map((k) => localStorage.getItem(k)).join("\n"));
+  const stored = await A.stored();
   check("or kept readable, e.g. in the logs", !stored.includes(secret));
 
   await b.close();

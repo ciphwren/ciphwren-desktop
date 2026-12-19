@@ -10,11 +10,6 @@
       "repository": "https://github.com/expo/vector-icons",
       "publisher": "Brent Vatne"
     },
-    "@react-native-async-storage/async-storage": {
-      "licenses": "MIT",
-      "repository": "https://github.com/react-native-async-storage/async-storage",
-      "publisher": "Krzysztof Borowy"
-    },
     "@react-native-community/netinfo": {
       "licenses": "MIT",
       "repository": "https://github.com/react-native-netinfo/react-native-netinfo",

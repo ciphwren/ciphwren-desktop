@@ -212,6 +212,37 @@ exports.session = async (browser, tag, viewport = { width: 900, height: 700 }, o
   const wait = (ms) => p.waitForTimeout(ms);
   const s = { tag, ctx, p, vis, btn, text, wait };
 
+  // What the app keeps in the browser: IndexedDB (localforage's database), by key. `put` adds or
+  // replaces entries, `clear` empties it first.
+  s.idb = (put = {}, clear = false) => p.evaluate(({ put, clear }) => new Promise((resolve, reject) => {
+    const open = indexedDB.open("localforage");
+    open.onerror = () => reject(open.error);
+    open.onupgradeneeded = () => open.result.createObjectStore("keyvaluepairs");
+    open.onsuccess = () => {
+      const tx = open.result.transaction("keyvaluepairs", "readwrite");
+      const st = tx.objectStore("keyvaluepairs");
+      if (clear) {
+        st.clear();
+      }
+      for (const [k, v] of Object.entries(put)) {
+        st.put(v, k);
+      }
+      const all = {};
+      st.openCursor().onsuccess = (e) => {
+        const c = e.target.result;
+        if (c) {
+          all[c.key] = c.value; c.continue();
+        }
+      };
+      tx.oncomplete = () => {
+        open.result.close(); resolve(all);
+      };
+      tx.onerror = () => reject(tx.error);
+    };
+  }), { put, clear });
+  // Everything the page keeps (IndexedDB and localStorage), as one text
+  s.stored = async () => Object.values(await s.idb()).concat(await p.evaluate(() => Object.values(localStorage))).join("\n");
+
   // Logs in, to the test account or another one (e.g. from newAccount()), and waits for the first sync.
   // The app starts on the calendar (`landedOn` keeps where it landed); the tests go on from the notes.
   s.login = async (account = config, waitMs = 8000) => {

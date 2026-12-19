@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: © 2019 EteSync Authors
 // SPDX-License-Identifier: GPL-3.0-only
 
-import AsyncStorage from "./AsyncStorage";
+import storage from "./storage";
 
 export enum LogLevel {
   Off = 0,
@@ -45,11 +45,11 @@ function logToBuffer(messageLevel: LogLevel, message: any) {
     return;
   }
 
-  AsyncStorage.setItem(`${logPrefix}${new Date().toISOString()}`, `[${LogLevel[messageLevel].substr(0, 1)}] ${message}`);
+  storage.setItem(`${logPrefix}${new Date().toISOString()}`, `[${LogLevel[messageLevel].substr(0, 1)}] ${message}`);
 }
 
 async function getLogKeys() {
-  const keys = await AsyncStorage.getAllKeys();
+  const keys = await storage.getAllKeys();
   return keys.filter((key) => key.startsWith(logPrefix));
 }
 
@@ -59,7 +59,7 @@ export async function getLogs() {
     return [];
   }
 
-  const wantedItems = await AsyncStorage.multiGet(wantedKeys);
+  const wantedItems = await storage.multiGet(wantedKeys);
   return Array.from(wantedItems).sort(([a], [b]) => {
     return a.localeCompare(b);
   }).map(([_key, value]) => value);
@@ -70,7 +70,7 @@ export async function clearLogs() {
   if (wantedKeys.length === 0) {
     return;
   }
-  await AsyncStorage.multiRemove(wantedKeys);
+  await storage.multiRemove(wantedKeys);
 }
 
 const logHandler = (__DEV__) ? logPrint : logToBuffer;

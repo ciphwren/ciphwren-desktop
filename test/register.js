@@ -55,7 +55,6 @@ const stubs = {
   "@expo/vector-icons/MaterialCommunityIcons": nothing(),
   "expo-secure-store": nothing(),
   "localforage": asModule(storage),
-  "@react-native-async-storage/async-storage": { __esModule: true, default: undefined },
 };
 
 const load = Module._load;

@@ -47,9 +47,11 @@ export default tseslint.config(
       // Images and other assets are loaded with require() in React Native
       "@typescript-eslint/no-require-imports": "off",
       // The index files of these packages pull in every icon set or font weight, which the web build
-      // then copies (several MB the app never loads)
+      // then copies (several MB the app never loads). And native modules that quietly fall back to
+      // something else in the browser, which is all this app runs in.
       "no-restricted-imports": ["error", {
         "paths": [
+          { "name": "@react-native-async-storage/async-storage", "message": "In a browser it's localStorage: use src/storage.ts (IndexedDB)" },
           { "name": "@expo/vector-icons", "message": "Import the icon set's own file, e.g. @expo/vector-icons/MaterialCommunityIcons" },
           { "name": "@expo-google-fonts/inter", "message": "Import each weight's own file, e.g. @expo-google-fonts/inter/400Regular" },
         ],

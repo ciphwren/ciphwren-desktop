@@ -135,13 +135,7 @@ run(async () => {
 
   // What stays in the browser (on this computer): the contents are kept encrypted like on the server.
   // The titles of notes and the names of notebooks and calendars are kept readable for the lists.
-  const stored = await p.evaluate(() => {
-    const ret = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      ret.push(localStorage.getItem(localStorage.key(i)));
-    }
-    return ret.join("\n");
-  });
+  const stored = await A.stored();
   const readable = Object.keys(secret).filter((k) => stored.includes(secret[k]));
   console.log(`info - kept readable in the browser's storage: ${readable.join(", ") || "nothing of it"}`);
   check("the contents of notes, events, tasks and contacts are not kept readable in the browser",
@@ -151,13 +145,7 @@ run(async () => {
   await sidebar.getByRole("button", { name: "Account menu" }).click(); await wait(800);
   await p.getByRole("menuitem", { name: "Logout" }).click(); await wait(1000);
   await p.getByRole("button", { name: /^(ok|logout)$/i }).locator("visible=true").last().click(); await wait(4000);
-  const after = await p.evaluate(() => {
-    const ret = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      ret.push(localStorage.getItem(localStorage.key(i)));
-    }
-    return ret.join("\n");
-  });
+  const after = await A.stored();
   check("after logging out, nothing of it is in the browser anymore", !Object.values(secret).some((x) => after.includes(x)) && !after.includes(username),
     Object.keys(secret).filter((k) => after.includes(secret[k])));
 

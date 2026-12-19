@@ -8,6 +8,7 @@ import * as Etebase from "etebase";
 import { ConnectionInfo, SettingsType } from "./";
 import { Message, PendingCollection, PendingDeletes } from "./reducers";
 import { getOrCreateSessionKey } from "../sessionKey";
+import { keepStorage } from "../storage";
 
 type FunctionAny = (...args: any[]) => any;
 
@@ -22,6 +23,7 @@ function createAction<Func extends FunctionAny, MetaFunc extends FunctionAny>(
 export const login = createAction(
   "LOGIN",
   async (etebase: Etebase.Account) => {
+    keepStorage();
     return etebase.save(await getOrCreateSessionKey());
   }
 );
