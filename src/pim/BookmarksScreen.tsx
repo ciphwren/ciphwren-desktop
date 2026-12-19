@@ -209,7 +209,7 @@ function TagsField(props: { value: string[], onChange: (tags: string[]) => void,
               add(adding);
               setAdding(undefined);
             }}
-            blurOnSubmit={false}
+            submitBehavior="submit"
             placeholder="New tag"
             placeholderTextColor={theme.colors.textMuted}
             accessibilityLabel="New tag"
@@ -501,7 +501,7 @@ function QuickSave(props: { onSave: (url: string) => Promise<boolean>, listName?
             setError(undefined);
           }}
           onSubmitEditing={() => submit(value)}
-          blurOnSubmit={false}
+          submitBehavior="submit"
           placeholder={(dragging) ? "Drop the link to save it" : "Paste a link and press Enter — or drop one from your browser"}
           placeholderTextColor={theme.colors.textMuted}
           accessibilityLabel="Paste a link to save it"
