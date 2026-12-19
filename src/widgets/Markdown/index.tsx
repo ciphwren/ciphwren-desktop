@@ -93,6 +93,11 @@ const getStyles = (theme: Theme, fontSize: number, fontFamilyKey: FontFamilyKey)
       marginTop: 0,
       marginBottom: defaults.margin,
     },
+    // react-native-web keeps Text from shrinking: in the row of a paragraph or list item, a word longer
+    // than the line would then make the note wider than the window
+    textgroup: {
+      flexShrink: 1,
+    },
     strong: {
       ...bold,
       color: theme.colors.text,
