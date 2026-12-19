@@ -1,5 +1,5 @@
 // Images from the internet in notes are only loaded when tapped (also without a scheme), embedded ones are shown
-const { launch, session, run, check, api, unique } = require("../lib");
+const { launch, session, run, check, api, unique, waitFor } = require("../lib");
 run(async () => {
   const name = "Images " + unique();
   const png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mP8z8BQz0AEYBxVSF+FABJADveWkH6oAAAAAElFTkSuQmCC";
@@ -25,7 +25,7 @@ run(async () => {
   await A.wait(3000);
   s = await state();
   check("tapped, they are loaded", s.placeholders === 0 && remote.length >= 4, { ...s, requests: remote.length });
-  check("the broken one says it could not be loaded", /could not be loaded/.test(await A.p.innerText("body")));
+  check("the broken one says it could not be loaded", await waitFor(async () => /could not be loaded/.test(await A.p.innerText("body")), 15));
   await A.back(); await A.open(name); await A.wait(5000);
   s = await state();
   check("reopened: no spinner over the loaded images", s.spinners === 0 && s.placeholders === 0, s);
