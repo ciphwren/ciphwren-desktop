@@ -39,18 +39,13 @@ run(async () => {
   await A.back();
 
   // Settings saved by older versions, with the old default "Last used", are changed to the viewer
-  const key = await A.p.evaluate(() => Object.keys(localStorage).find((k) => k.includes("settings")));
-  await A.p.evaluate((k) => {
-    const s = JSON.parse(localStorage.getItem(k));
-    const vs = JSON.parse(s.viewSettings); vs.defaultViewMode = "last"; vs.lastViewMode = false; s.viewSettings = JSON.stringify(vs);
-    s._persist = JSON.stringify({ version: 1, rehydrated: true });
-    localStorage.setItem(k, JSON.stringify(s));
-  }, key);
+  const old = JSON.parse((await A.idb())["persist:settings"]);
+  const vs = JSON.parse(old.viewSettings); vs.defaultViewMode = "last"; vs.lastViewMode = false; old.viewSettings = JSON.stringify(vs);
+  old._persist = JSON.stringify({ version: 1, rehydrated: true });
+  await A.idb({ "persist:settings": JSON.stringify(old) });
   await A.p.reload(); await A.wait(7000);
-  const after = await A.p.evaluate((k) => {
-    const s = JSON.parse(localStorage.getItem(k));
-    return { defaultViewMode: JSON.parse(s.viewSettings).defaultViewMode, version: JSON.parse(s._persist).version };
-  }, key);
+  const s = JSON.parse((await A.idb())["persist:settings"]);
+  const after = { defaultViewMode: JSON.parse(s.viewSettings).defaultViewMode, version: JSON.parse(s._persist).version };
   check("old settings with \"Last used\" are migrated to the viewer", after.defaultViewMode === "viewer" && after.version === 3, after);
   await A.open("View A " + n);
   check("and saved notes open in the viewer", (await mode()) === "VIEW");

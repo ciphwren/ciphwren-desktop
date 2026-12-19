@@ -30,7 +30,7 @@ run(async () => {
 
     check(`a note ${what}: logging out shows no error`, errors.length === 0 && !(await S.text()).includes("Something went wrong"), errors);
     check(`a note ${what}: it goes to the login`, new URL(S.p.url()).pathname === "/login", S.p.url());
-    const stored = await S.p.evaluate(() => Object.values(localStorage).join("\n"));
+    const stored = await S.stored();
     check(`a note ${what}: nothing of the account is left in the browser`, !stored.includes(account.username) && !stored.includes(col.uid));
     await S.ctx.close();
   }

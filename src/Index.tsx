@@ -9,12 +9,13 @@ import App from "./App";
 import "react-native-etebase";
 import * as Etebase from "etebase";
 import { store, persistor } from "./store";
+import { keepStorage, moveFromLocalStorage } from "./storage";
 
 function MyPersistGate(props: React.PropsWithChildren<unknown>) {
   const [loading, setLoading] = React.useState(true);
 
   React.useEffect(() => {
-    Etebase.ready.then(() => {
+    Promise.all([Etebase.ready, moveFromLocalStorage()]).then(() => {
       setLoading(false);
       persistor.persist();
     });
@@ -25,7 +26,14 @@ function MyPersistGate(props: React.PropsWithChildren<unknown>) {
   }
 
   return (
-    <PersistGate persistor={persistor}>
+    <PersistGate
+      persistor={persistor}
+      onBeforeLift={() => {
+        if (store.getState().credentials.storedSession) {
+          keepStorage();
+        }
+      }}
+    >
       {props.children}
     </PersistGate>
   );

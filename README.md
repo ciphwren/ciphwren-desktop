@@ -304,7 +304,7 @@ npx expo export -p web --output-dir web-build  # a build, e.g. served by e2e/ser
 A React Native app (Expo, react-native-paper) built for the web only, offline first: changes are
 kept on the device and pushed later. The notes come from Ciphwren Notes; the calendar, task and
 contact logic (iCalendar and vCard through ical.js) from ciphwren-web. Everything is stored in the
-browser's local storage for the app's address, encrypted like on the server except what the lists
+browser's IndexedDB for the app's address, encrypted like on the server except what the lists
 need (see [Security and privacy](#security-and-privacy)); logging out removes it. `desktop/` has
 the local web server, the installer and how releases are made (see `desktop/README.md`).
 

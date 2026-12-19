@@ -4,7 +4,7 @@
 
 import * as Etebase from "etebase";
 
-import AsyncStorage from "../AsyncStorage";
+import storage from "../storage";
 import * as C from "../constants";
 
 import { combineReducers } from "redux";
@@ -95,14 +95,14 @@ const settingsMigrations = {
 const settingsPersistConfig = {
   key: "settings",
   version: 3,
-  storage: AsyncStorage,
+  storage,
   migrate: createMigrate(settingsMigrations, { debug: false }),
 };
 
 const credentialsPersistConfig = {
   key: "credentials",
   version: 0,
-  storage: AsyncStorage,
+  storage,
 };
 
 const syncSerialize = (state: any, key: string | number) => {
@@ -127,7 +127,7 @@ const syncDeserialize = (state: any, key: string | number) => {
 
 const syncPersistConfig = {
   key: "sync",
-  storage: AsyncStorage,
+  storage,
   transforms: [createTransform(syncSerialize, syncDeserialize)] as any,
 };
 
@@ -176,7 +176,7 @@ const cacheMigrations = {
 const cachePersistConfig = {
   key: "cache",
   version: 1,
-  storage: AsyncStorage,
+  storage,
   transforms: [createTransform(cacheSerialize, cacheDeserialize)] as any,
   migrate: createMigrate(cacheMigrations, { debug: false }),
 };

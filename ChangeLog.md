@@ -2,6 +2,7 @@
 *NOTE:* may be removed in the future in favor of the fastlane changelog.
 
 ## Unreleased
+* The app keeps its data in the browser's IndexedDB instead of its local storage, which held only about 5 MB: large accounts are no longer cut short, and saving doesn't hold up the window. The data of earlier versions is moved over on the first start
 * The app uses the Ciphwren server (api.ciphwren.com) by default; your own server can be set under "Advanced settings" when logging in or signing up
 * Signing up with the default server opens the sign-up page on ciphwren.com (an own server still signs up in the app)
 * Links to the website, www.ciphwren.com, and its FAQ
