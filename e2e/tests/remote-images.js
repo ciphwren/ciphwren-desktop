@@ -25,7 +25,9 @@ run(async () => {
   await A.wait(3000);
   s = await state();
   check("tapped, they are loaded", s.placeholders === 0 && remote.length >= 4, { ...s, requests: remote.length });
-  check("the broken one says it could not be loaded", /could not be loaded/.test(await A.p.innerText("body")));
+  // (once its request has failed, which takes as long as the internet takes)
+  const said = await A.p.getByText(/could not be loaded/).first().waitFor({ timeout: 20000 }).then(() => true, () => false);
+  check("the broken one says it could not be loaded", said);
   await A.back(); await A.open(name); await A.wait(5000);
   s = await state();
   check("reopened: no spinner over the loaded images", s.spinners === 0 && s.placeholders === 0, s);

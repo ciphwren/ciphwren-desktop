@@ -210,7 +210,47 @@ exports.session = async (browser, tag, viewport = { width: 900, height: 700 }, o
   // The text of the page (a closed drawer has nothing in it)
   const text = async () => (await p.innerText("body")).replace(/\s+/g, " ");
   const wait = (ms) => p.waitForTimeout(ms);
-  const s = { tag, ctx, p, vis, btn, text, wait };
+  // Waits until the page has settled, but at most `max` ms: nothing on it changed for half a second
+  // and no sync is running (a visible Sync button is disabled while syncing, the sidebar of wide
+  // screens says "Syncing…"). Never longer than the fixed pause it replaces, and usually much shorter.
+  // Screens without either (the note editor of narrow windows, Settings) don't show an upload that a
+  // save started: a test checking it on another device syncs that one until it's there.
+  const settle = async (max) => {
+    const end = Date.now() + max;
+    for (;;) {
+      const left = end - Date.now();
+      if (left <= 0) {
+        return;
+      }
+      try {
+        await p.evaluate((left) => new Promise((resolve) => {
+          const start = Date.now();
+          let last = start;
+          const syncing = () => [...document.querySelectorAll('[aria-label^="Sync"]')]
+            .some((e) => e.offsetParent && (e.getAttribute("aria-disabled") === "true" || e.disabled))
+            || document.body.innerText.includes("Syncing…");
+          const seen = new MutationObserver(() => {
+            last = Date.now();
+          });
+          seen.observe(document, { subtree: true, childList: true, attributes: true, characterData: true });
+          const check = setInterval(() => {
+            const now = Date.now();
+            if ((now - start >= left) || ((now - last >= 500) && !syncing())) {
+              seen.disconnect(); clearInterval(check); resolve();
+            }
+          }, 50);
+        }), left);
+        return;
+      } catch (e) {
+        // A navigation replaced the page while waiting: wait on the new one for the time that's left
+        if (!/context was destroyed|navigation/i.test(e.message)) {
+          throw e;
+        }
+        await p.waitForLoadState().catch(() => {});
+      }
+    }
+  };
+  const s = { tag, ctx, p, vis, btn, text, wait, settle };
 
   // What the app keeps in the browser: IndexedDB (localforage's database), by key. `put` adds or
   // replaces entries, `clear` empties it first.
@@ -246,24 +286,28 @@ exports.session = async (browser, tag, viewport = { width: 900, height: 700 }, o
   // Logs in, to the test account or another one (e.g. from newAccount()), and waits for the first sync.
   // The app starts on the calendar (`landedOn` keeps where it landed); the tests go on from the notes.
   s.login = async (account = config, waitMs = 8000) => {
-    await p.goto(config.appUrl + "/"); await wait(4000);
-    await vis('[aria-label="Advanced settings"]').click(); await wait(500);
+    await p.goto(config.appUrl + "/");
+    await vis('[aria-label="Advanced settings"]').click({ timeout: 15000 });
     await vis('input[aria-label="Username"]').fill(account.username);
     await vis('input[aria-label="Password"]').fill(account.password);
     await vis('input[aria-label="Server URL"]').fill(config.serverUrl);
-    await btn(/^log in$/i).click(); await wait(waitMs);
+    await btn(/^log in$/i).click();
+    // Logged in once the form is gone; then the first sync
+    await p.locator('input[aria-label="Password"]').first().waitFor({ state: "hidden", timeout: waitMs + 20000 });
+    await settle(waitMs);
     // The app starts on the calendar (`landedOn` keeps where it landed); the tests go on from the
     // notes. A new account stays on the first-run wizard, for `finish()`.
     s.landedOn = new URL(p.url()).pathname;
     if (s.landedOn !== "/account-wizard") {
-      await p.goto(config.appUrl + "/notes"); await wait(4000);
+      await p.goto(config.appUrl + "/notes"); await settle(4000);
     }
   };
   // Ends the first-run wizard of a new account, which goes to the calendar, and goes on from the notes
   s.finish = async () => {
-    await btn(/^finish$/i).click(); await wait(6000);
+    await btn(/^finish$/i).click();
+    await p.waitForURL((u) => u.pathname !== "/account-wizard", { timeout: 20000 }); await settle(6000);
     s.landedOn = new URL(p.url()).pathname;
-    await p.goto(config.appUrl + "/notes"); await wait(4000);
+    await p.goto(config.appUrl + "/notes"); await settle(4000);
   };
   // Opens a note or a notebook by its name
   // (scrolling the list to it, which only has the rows it scrolled to)
@@ -273,9 +317,9 @@ exports.session = async (browser, tag, viewport = { width: 900, height: 700 }, o
       await p.mouse.move(p.viewportSize().width * 0.6, p.viewportSize().height / 2);
       await p.mouse.wheel(0, 600); await wait(250);
     }
-    await target.first().click(); await wait(2500);
+    await target.first().click(); await settle(2500);
   };
-  s.back = async () => { await btn(/^back$/i).click(); await wait(2000); };
+  s.back = async () => { await btn(/^back$/i).click(); await settle(2000); };
   s.dismiss = async () => {
     const d = p.getByRole("button", { name: /^dismiss$/i }).locator("visible=true");
     for (let i = 0; (i < 4) && (await d.count() > 0); i++) {
@@ -286,14 +330,14 @@ exports.session = async (browser, tag, viewport = { width: 900, height: 700 }, o
     await s.dismiss();
     // The notes and the notebooks are in the menu (the drawer), the search is opened from the notes
     if (name === "Search") {
-      await p.getByRole("search", { name: "Search notes" }).locator("visible=true").first().click(); await wait(1500);
+      await p.getByRole("search", { name: "Search notes" }).locator("visible=true").first().click(); await settle(1500);
       return;
     }
-    await btn(/^main menu$/i).click(); await wait(800);
+    await btn(/^main menu$/i).click(); await settle(800);
     // (the name of a menu item starts with its icon's character)
-    await p.getByRole("button", { name: new RegExp(`(^|\\s)${name}$`) }).locator("visible=true").last().click(); await wait(1500);
+    await p.getByRole("button", { name: new RegExp(`(^|\\s)${name}$`) }).locator("visible=true").last().click(); await settle(1500);
   };
-  s.sync = async () => { await btn(/^sync/i).click(); await wait(5000); };
+  s.sync = async () => { await btn(/^sync/i).click(); await settle(5000); };
   s.has = async (str) => (await text()).includes(str);
   // Whether the list shows a note with the name, scrolling through it (it only has the rows it
   // scrolled to), and back to the top
@@ -316,7 +360,7 @@ exports.session = async (browser, tag, viewport = { width: 900, height: 700 }, o
   // title (if any) typed in, and in the given notebook (or the preselected one)
   s.createNote = async (name, notebook) => {
     // ("New note" in the sidebar of wide screens)
-    await btn(/^new( note)?$/i).click(); await wait(2500);
+    await btn(/^new( note)?$/i).click(); await settle(2500);
     if (name) {
       await vis('input[aria-label="Title"]').fill(name); await wait(300);
     }
@@ -328,8 +372,8 @@ exports.session = async (browser, tag, viewport = { width: 900, height: 700 }, o
   s.notebookOfNote = async () => ((await p.locator('[aria-label^="Notebook: "] >> visible=true').first().getAttribute("aria-label")) || "").replace(/^Notebook: /, "");
   // Puts the open note (which has to be in the editor) in another notebook
   s.chooseNotebook = async (name) => {
-    await p.getByRole("button", { name: /^Notebook: / }).locator("visible=true").first().click(); await wait(1000);
-    await p.getByText(name, { exact: true }).locator("visible=true").last().click({ force: true }); await wait(3000);
+    await p.getByRole("button", { name: /^Notebook: / }).locator("visible=true").first().click(); await settle(1000);
+    await p.getByText(name, { exact: true }).locator("visible=true").last().click({ force: true }); await settle(3000);
   };
 
   // A saved note has to open in the viewer and show its text there
@@ -344,7 +388,7 @@ exports.session = async (browser, tag, viewport = { width: 900, height: 700 }, o
   // The text of the open note: read from the editor, after checking that the viewer showed the same text
   s.noteText = async () => {
     const shown = await s.viewerText();
-    await btn(/^view mode$/i).click(); await wait(800);
+    await btn(/^view mode$/i).click(); await settle(800);
     const value = await vis("textarea").inputValue();
     if (norm(shown) !== norm(value)) {
       throw new Error(`the viewer showed ${JSON.stringify(shown)}, but the note is ${JSON.stringify(value)}`);
@@ -364,7 +408,7 @@ exports.session = async (browser, tag, viewport = { width: 900, height: 700 }, o
       return vis("textarea");
     }
     await s.viewerText();
-    await btn(/^view mode$/i).click(); await wait(800);
+    await btn(/^view mode$/i).click(); await settle(800);
     return vis("textarea");
   };
 
@@ -376,7 +420,7 @@ exports.session = async (browser, tag, viewport = { width: 900, height: 700 }, o
       if (await back.count() === 0) {
         break;
       }
-      await back.first().click(); await wait(1200);
+      await back.first().click(); await settle(1200);
     }
     await s.tab("Notebooks");
     s.inNotebook = false;
@@ -386,27 +430,27 @@ exports.session = async (browser, tag, viewport = { width: 900, height: 700 }, o
   // then Edit)
   s.editNotebook = async (name) => {
     await s.home(); await s.openNotebook(name);
-    await btn(/^manage notebook$/i).click(); await wait(1500);
-    await btn(/^edit$/i).click(); await wait(2000);
+    await btn(/^manage notebook$/i).click(); await settle(1500);
+    await btn(/^edit$/i).click(); await settle(2000);
   };
   // Makes a notebook with the New collection dialog, from the list of notebooks (which then shows
   // the new notebook's notes)
   s.createNotebook = async (name) => {
     await s.tab("Notebooks");
-    await btn(/^new$/i).click(); await wait(1000);
+    await btn(/^new$/i).click(); await settle(1000);
     const dialog = p.locator('[data-testid="new-collection"] >> visible=true');
     await dialog.locator('input[aria-label="Name"]').fill(name);
-    await dialog.getByRole("button", { name: "Create notebook", exact: true }).click(); await wait(3000);
+    await dialog.getByRole("button", { name: "Create notebook", exact: true }).click(); await settle(3000);
   };
   s.renameNotebook = async (from, to) => {
     await s.editNotebook(from);
     await vis('input[aria-label="Name"]').fill(to);
-    await btn(/^save changes$/i).click(); await wait(2500);
+    await btn(/^save changes$/i).click(); await settle(2500);
   };
   s.deleteNotebook = async (name) => {
     await s.editNotebook(name);
-    await btn(/^delete notebook…$/i).click(); await wait(800);
-    await p.getByRole("button", { name: "Delete", exact: true }).locator("visible=true").last().click(); await wait(2500);
+    await btn(/^delete notebook…$/i).click(); await settle(800);
+    await p.getByRole("button", { name: "Delete", exact: true }).locator("visible=true").last().click(); await settle(2500);
     s.inNotebook = false; // (back to the screen before the notebook's)
   };
   return s;
