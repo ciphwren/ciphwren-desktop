@@ -78,7 +78,7 @@
     "eslint-plugin-react": "^7.37.5",
     "globals": "^17.15.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.76.0"
   },
   "overrides": {
     "react-native-markdown-display": {
