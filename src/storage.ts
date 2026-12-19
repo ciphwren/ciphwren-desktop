@@ -40,10 +40,12 @@ const storage = {
 
 export default storage;
 
-// Moves what older versions kept in localStorage to IndexedDB, before the store loads. What's in
-// IndexedDB already wins (it's newer). localStorage is emptied only once everything was copied and
-// read back the same; when that fails (no space, a private window), this start goes on with
-// localStorage and the next one tries again.
+// Moves what older versions kept in localStorage to IndexedDB, before the store loads. A key there is
+// always the newest copy (an older version, or a start where the move failed, wrote it), so it
+// replaces what IndexedDB has. localStorage is emptied only once everything was copied and read back
+// the same; when that fails (no space, a private window), this start goes on with localStorage and
+// the next one tries again. (A second window still open on the old version can write there again;
+// its data then wins at the next start.)
 export async function moveFromLocalStorage() {
   // (the app's keys: the store's parts and the logs)
   const keys = Object.keys(localStorage).filter((key) => key.startsWith("persist:") || key.startsWith("__logging_"));
@@ -52,12 +54,10 @@ export async function moveFromLocalStorage() {
   }
   try {
     for (const key of keys) {
-      if (await localforage.getItem(key) === null) {
-        const value = localStorage.getItem(key);
-        await localforage.setItem(key, value);
-        if (await localforage.getItem(key) !== value) {
-          throw new Error(`${key} wasn't saved the same`);
-        }
+      const value = localStorage.getItem(key);
+      await localforage.setItem(key, value);
+      if (await localforage.getItem(key) !== value) {
+        throw new Error(`${key} wasn't saved the same`);
       }
     }
   } catch (e) {

@@ -1,6 +1,7 @@
 // Moving the data older versions kept in localStorage to IndexedDB: it's all copied and then taken
-// out of localStorage, what IndexedDB has already is kept, other sites' keys are left alone, and when
-// copying fails nothing is lost: localStorage stays as it was and the app goes on using it.
+// out of localStorage, other sites' keys are left alone, localStorage's copy replaces IndexedDB's,
+// and when copying fails nothing is lost: localStorage stays as it was, the app goes on using it, and
+// the next start moves what was saved meanwhile.
 require("./register");
 const test = require("node:test");
 const assert = require("node:assert/strict");
@@ -45,10 +46,10 @@ test("the store's parts and the logs are moved, and other keys stay in localStor
   assert.equal(await storage.getItem("persist:sync"), "queued changes");
 });
 
-test("what's in IndexedDB already is kept, and the older copy in localStorage is dropped", async () => {
+test("localStorage's copy replaces what IndexedDB has (it's the newer one)", async () => {
   await reset();
-  await idb.setItem("persist:cache", "newer");
-  Object.assign(local, { "persist:cache": "older", "persist:settings": "s" });
+  await idb.setItem("persist:cache", "older");
+  Object.assign(local, { "persist:cache": "newer", "persist:settings": "s" });
   await moveFromLocalStorage();
   assert.equal(await idb.getItem("persist:cache"), "newer");
   assert.equal(await idb.getItem("persist:settings"), "s");
@@ -79,4 +80,10 @@ test("when copying fails, localStorage keeps everything and is used until the ne
   await storage.setItem("persist:sync", "more changes");
   assert.equal(local["persist:sync"], "more changes");
   assert.deepEqual((await storage.getAllKeys()).sort(), ["persist:cache", "persist:sync"]);
+
+  // The next start: the changes saved meanwhile are what's moved, not the copy of the failed start
+  await moveFromLocalStorage();
+  assert.equal(await idb.getItem("persist:sync"), "more changes");
+  assert.equal(await idb.getItem("persist:cache"), "c");
+  assert.deepEqual(Object.keys(local), []);
 });
