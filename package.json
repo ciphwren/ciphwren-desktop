@@ -9,8 +9,10 @@
     "start": "expo start",
     "ios": "expo run:ios",
     "web": "expo start --web",
+    "typecheck": "tsc --noEmit -p .",
     "lint": "eslint src e2e",
-    "test": "node --test \"test/*.test.js\""
+    "test": "node --test \"test/*.test.js\"",
+    "check": "bash scripts/check-names.sh && npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.3",
