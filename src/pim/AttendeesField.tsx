@@ -126,7 +126,7 @@ export default function AttendeesField(props: { value: AttendeeEntry[], onChange
           }
         }}
         onSubmitEditing={() => add(parseAttendee(text))}
-        blurOnSubmit={false}
+        submitBehavior="submit"
         placeholder="Name, email or a contact"
         accessibilityLabel="Add an attendee"
         autoCapitalize="none"

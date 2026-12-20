@@ -331,7 +331,7 @@ function TaskDetails(props: { task: TaskType, list?: PimCollection, subtasks: Ta
             value={newSub}
             onChangeText={setNewSub}
             onSubmitEditing={addSubtask}
-            blurOnSubmit={false}
+            submitBehavior="submit"
             placeholder="Add subtask"
             placeholderTextColor={theme.colors.textMuted}
             accessibilityLabel="Add subtask"
@@ -534,7 +534,7 @@ export default function TasksScreen() {
                 value={newTitle}
                 onChangeText={setNewTitle}
                 onSubmitEditing={add}
-                blurOnSubmit={false}
+                submitBehavior="submit"
                 placeholder={`Add a task to ${byList.get(addTo)?.name}`}
                 placeholderTextColor={theme.colors.textMuted}
                 accessibilityLabel="Add a task"
