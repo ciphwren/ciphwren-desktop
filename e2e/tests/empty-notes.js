@@ -20,7 +20,7 @@ run(async () => {
   check("not listed", !(await listed("Untitled")));
   check("and not on the server", (await count()) === before, [before, await count()]);
 
-  await A.createNote("Written " + n); await (await A.editor()).fill("some content"); await A.settle(1500);
+  await A.createNote("Written " + n); await (await A.editor()).fill("some content"); await A.wait(1500);
   await A.back(); await A.settle(6000);
   check("with a title and content: listed", await listed("Written " + n));
   check("and on the server", JSON.stringify(await onServer("Written " + n)) === JSON.stringify(["Written " + n]), await onServer("Written " + n));
@@ -32,10 +32,10 @@ run(async () => {
 
   // Without a title it's named after its first line, and thrown away when that's removed again
   const namesBefore = await api.noteNames();
-  await A.createNote(); await (await A.editor()).fill("Cleared " + n); await A.settle(4000);
+  await A.createNote(); await (await A.editor()).fill("Cleared " + n); await A.wait(4000);
   const placeholder = await A.vis('input[aria-label="Title"]').getAttribute("placeholder");
   check("without a title, it's named after its first line", placeholder === "Cleared " + n, placeholder);
-  await A.vis("textarea").fill(""); await A.settle(1500);
+  await A.vis("textarea").fill(""); await A.wait(1500);
   await A.back(); await A.settle(6000);
   check("typed, cleared and left: not listed", !(await listed("Cleared " + n)));
   // If it was uploaded in the meantime it's deleted there, under the name it had last

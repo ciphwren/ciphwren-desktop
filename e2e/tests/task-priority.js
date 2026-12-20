@@ -41,7 +41,7 @@ run(async () => {
     await itemMgr.batch([await itemMgr.create({ name: uid, mtime: Date.now() }, content)]);
   }
   await p.reload(); await settle(5000);
-  await p.keyboard.press("Alt+2"); await settle(3000);
+  await p.keyboard.press("Alt+2"); await wait(3000);
   const group = (title) => p.locator(`[data-testid="group-${title}"] >> visible=true`);
   const groupText = async (title) => (await group(title).count()) ? group(title).innerText() : "";
   const todayText = await groupText("Today");
@@ -50,7 +50,7 @@ run(async () => {
 
   // "!low !medium" in a new task: the last one counts
   await vis('input[aria-label="Add a task"]').fill(`Fix tap ${n} !low !medium`);
-  await vis('input[aria-label="Add a task"]').press("Enter"); await settle(2000);
+  await vis('input[aria-label="Add a task"]').press("Enter"); await wait(2000);
   const fixTap = await taskOf(etebase, `Fix tap ${n}`);
   check("a new task's !medium is its priority on the server, not in its title", !!fixTap && fixTap.includes("PRIORITY:5") && !fixTap.includes("!"), fixTap);
 

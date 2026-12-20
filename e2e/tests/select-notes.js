@@ -66,7 +66,7 @@ run(async () => {
   await note(names[3]).click({ modifiers: ["Control"] }); await W.settle(800);
   check("wide: ctrl-click again takes it out", !(await wSelected(names[3])) && (await column.innerText()).includes("1 selected"));
   await note(names[3]).click({ modifiers: ["Control"] }); await W.settle(800);
-  await W.p.keyboard.press("Escape"); await W.settle(800);
+  await W.p.keyboard.press("Escape"); await W.wait(800);
   check("wide: escape selects none", !(await column.innerText()).includes("selected") && !(await wSelected(names[3])));
   await note(names[3]).click({ modifiers: ["Control"] }); await W.settle(800);
   await note(names[3]).click(); await W.settle(2500);

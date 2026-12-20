@@ -18,7 +18,7 @@ run(async () => {
     await A.open(name);
     await edit();
     check(`${scheme}: clicking the note edits it`, await inEditor());
-    await A.p.keyboard.press("Escape"); await A.settle(1000);
+    await A.p.keyboard.press("Escape"); await A.wait(1000);
     check(`${scheme}: escape ends editing`, !(await inEditor()) && (await A.viewerText()).includes("a note to edit"));
 
     // Deleting from the editor doesn't ask: the note leaves, and Undo brings it back, never deleted

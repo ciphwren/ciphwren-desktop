@@ -118,7 +118,7 @@ run(async () => {
   // A task, reminded on the day it's due
   await side("Tasks").click(); await settle(2500);
   await vis('input[aria-label="Add a task"]').fill(`Pay rent ${n}`);
-  await vis('input[aria-label="Add a task"]').press("Enter"); await settle(2000);
+  await vis('input[aria-label="Add a task"]').press("Enter"); await wait(2000);
   await p.getByRole("button", { name: `Task Pay rent ${n}` }).click(); await settle(1500);
   const taskDetails = p.locator('[data-testid="task-details"] >> visible=true');
   await taskDetails.getByRole("button", { name: "Edit task" }).click(); await settle(2000);

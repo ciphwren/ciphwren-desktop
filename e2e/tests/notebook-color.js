@@ -71,7 +71,7 @@ run(async () => {
   await dialog.locator('input[aria-label="Name"]').fill(`Journal ${n}`);
   await dialog.getByRole("button", { name: "Create notebook", exact: true }).click(); await settle(4000);
   check("then the new note opens, in the editor", await vis("textarea").count() === 1, await A.text());
-  await (await A.editor()).fill(`First words ${n}`); await settle(3000);
+  await (await A.editor()).fill(`First words ${n}`); await wait(3000);
   await A.back();
   let content;
   check("and it's saved in the new notebook on the server", await waitFor(async () => {

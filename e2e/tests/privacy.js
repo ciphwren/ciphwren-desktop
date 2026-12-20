@@ -71,7 +71,7 @@ run(async () => {
   // A note
   await p.locator('[data-testid="notes-column"] >> visible=true').getByRole("button", { name: "New note" }).click(); await settle(2500);
   await p.keyboard.type(secret.noteTitle); await p.keyboard.press("Enter");
-  await p.keyboard.type(`The body: ${secret.note}`); await settle(2000);
+  await p.keyboard.type(`The body: ${secret.note}`); await wait(2000);
   await A.sync();
   // An event
   await side("Calendar").click(); await settle(2500);
@@ -82,7 +82,7 @@ run(async () => {
   // A task
   await side("Tasks").click(); await settle(2500);
   await vis('input[aria-label="Add a task"]').fill(secret.task);
-  await vis('input[aria-label="Add a task"]').press("Enter"); await settle(3000);
+  await vis('input[aria-label="Add a task"]').press("Enter"); await wait(3000);
   // A contact
   await side("Contacts").click(); await settle(2500);
   await btn(/^new contact$/i).click(); await settle(2000);

@@ -23,13 +23,13 @@ run(async () => {
   // The sections, by their place in the sidebar
   const sections = [["Calendar", "/calendar"], ["Tasks", "/tasks"], ["Notes", "/notes"], ["Bookmarks", "/bookmarks"], ["Contacts", "/contacts"]];
   for (const [i, [name, where]] of [...sections.entries()].reverse()) {
-    await A.p.keyboard.press(`Alt+${i + 1}`); await A.settle(1500);
+    await A.p.keyboard.press(`Alt+${i + 1}`); await A.wait(1500);
     check(`Alt+${i + 1} goes to ${name}`, path() === where, path());
   }
   await A.vis('input[aria-label="Search"]').click();
-  await A.p.keyboard.press("Alt+2"); await A.settle(1500);
+  await A.p.keyboard.press("Alt+2"); await A.wait(1500);
   check("also while typing in a field", path() === "/tasks", path());
-  await A.p.keyboard.press("Control+Alt+1"); await A.settle(1000);
+  await A.p.keyboard.press("Control+Alt+1"); await A.wait(1000);
   check("but not with ctrl too", path() === "/tasks", path());
 
   // The list of the shortcuts
@@ -38,13 +38,13 @@ run(async () => {
   await A.vis('input[aria-label="Search"]').fill("");
   await A.vis('input[aria-label="Search"]').press("?"); await A.wait(600);
   check("? in a field is only a question mark", (await shortcuts.count() === 0) && ((await A.vis('input[aria-label="Search"]').inputValue()) === "?"));
-  await A.p.keyboard.press("Control+/"); await A.settle(800);
+  await A.p.keyboard.press("Control+/"); await A.wait(800);
   const list = (await shortcuts.count()) ? await shortcuts.innerText() : "";
   check("Ctrl+/ shows the shortcuts, also while typing", list.includes("Alt") && list.includes("Bookmarks") && list.includes("!high"), list);
   await closeShortcuts();
   await A.vis('input[aria-label="Search"]').fill("");
   await A.p.locator("body").click({ position: { x: 700, y: 880 } });
-  await A.p.keyboard.press("?"); await A.settle(800);
+  await A.p.keyboard.press("?"); await A.wait(800);
   check("? shows them when not typing", await shortcuts.count() === 1);
   await A.p.keyboard.press("Escape"); await A.wait(600);
   check("Escape closes the list", await shortcuts.count() === 0);
@@ -57,7 +57,7 @@ run(async () => {
   await closeShortcuts();
 
   // Importing from the calendar's bar
-  await A.p.keyboard.press("Alt+1"); await A.settle(2000);
+  await A.p.keyboard.press("Alt+1"); await A.wait(2000);
   await A.btn(/^import$/i).click(); await A.settle(800);
   const dialog = A.p.locator('[data-testid="import-dialog"] >> visible=true');
   check("the calendar's Import button opens the Import dialog", await dialog.count() === 1);
@@ -71,10 +71,10 @@ run(async () => {
   await dialog.getByRole("button", { name: "Close" }).click(); await A.wait(500);
 
   // The rows of the tasks
-  await A.p.keyboard.press("Alt+2"); await A.settle(2000);
+  await A.p.keyboard.press("Alt+2"); await A.wait(2000);
   for (const title of [`Hovered ${n}`, `Opened ${n}`]) {
     await A.vis('input[aria-label="Add a task"]').fill(title);
-    await A.vis('input[aria-label="Add a task"]').press("Enter"); await A.settle(1500);
+    await A.vis('input[aria-label="Add a task"]').press("Enter"); await A.wait(1500);
   }
   const taskRow = (title) => A.p.getByRole("button", { name: `Task ${title}` }).locator("visible=true").first();
   const box = (title) => taskRow(title).evaluate((el) => {

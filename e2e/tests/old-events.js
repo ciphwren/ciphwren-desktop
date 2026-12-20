@@ -38,7 +38,7 @@ run(async () => {
     await itemMgr.batch([await itemMgr.create({ name: title, mtime: Date.now() }, content)]);
   }
   await p.reload(); await settle(5000);
-  await p.keyboard.press("Alt+1"); await settle(3000);
+  await p.keyboard.press("Alt+1"); await wait(3000);
 
   // From the ⋯ of the calendar in Settings → Collections
   const sidebar = p.locator('[data-testid="sidebar"] >> visible=true');
@@ -57,7 +57,7 @@ run(async () => {
   check("and it says so", await A.has("2 old events of My Calendar deleted"), await A.text());
 
   // Again, from the ⋯ of the calendar in the sidebar: nothing left to delete
-  await p.keyboard.press("Alt+1"); await settle(2000);
+  await p.keyboard.press("Alt+1"); await wait(2000);
   await sidebar.getByRole("button", { name: "My Calendar options" }).click({ force: true }); await wait(600);
   await p.getByRole("menuitem", { name: "Delete old events…" }).click(); await settle(800);
   check("then there's nothing old left", await A.has("My Calendar has no events that ended more than a year ago."), await A.text());

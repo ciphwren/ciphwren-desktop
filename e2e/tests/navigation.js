@@ -33,7 +33,7 @@ run(async () => {
   // The search is opened from the field above the notes, and finds notes by their content
   await A.tab("Search"); await at("the search field opens the search", "/search", true);
   check("with the cursor in the search", await A.p.evaluate(() => document.activeElement?.getAttribute("placeholder")) === "Search");
-  await A.p.locator('input[placeholder="Search"] >> visible=true').fill("for the navigation test"); await A.settle(2500);
+  await A.p.locator('input[placeholder="Search"] >> visible=true').fill("for the navigation test"); await A.wait(2500);
   check("the search finds the note", (await A.text()).includes(note));
   await back(); await at("back: home", "/notes", false);
 
@@ -73,7 +73,7 @@ run(async () => {
   // Moving a note: the moved note replaces the one it was moved from
   await A.tab("Notes");
   await A.createNote("Moved " + n, "My Notes");
-  await (await A.editor()).fill("moved note"); await A.settle(1500);
+  await (await A.editor()).fill("moved note"); await A.wait(1500);
   const before = new URL(A.p.url()).pathname;
   await A.chooseNotebook("Nav " + n);
   await at("moved: the note", "/notebook/ID/note/ID", true);

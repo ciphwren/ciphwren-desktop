@@ -213,7 +213,7 @@ run(async () => {
     (await vis('input[aria-label="Time zone"]').count() === 0));
   await p.getByRole("checkbox", { name: "All day", exact: true }).locator("visible=true").first().click(); await wait(300);
   // Who's invited: a contact, chosen by a part of the name, and someone typed in
-  await vis('input[aria-label="Add an attendee"]').fill("Ada Love"); await settle(800);
+  await vis('input[aria-label="Add an attendee"]').fill("Ada Love"); await wait(800);
   await btn(new RegExp(`^Invite Ada Lovelace ${n}$`)).click(); await wait(300);
   await vis('input[aria-label="Add an attendee"]').fill("Bob Example <bob@example.invalid>");
   await vis('input[aria-label="Add an attendee"]').press("Enter"); await wait(300);
@@ -348,7 +348,7 @@ run(async () => {
   await sideRow("Tasks").click(); await settle(3000);
   check("the task from the server is listed", await A.has(`Buy milk ${n}`), await A.text());
   await vis('input[aria-label="Add a task"]').fill(`Call mom ${n}`);
-  await vis('input[aria-label="Add a task"]').press("Enter"); await settle(2000);
+  await vis('input[aria-label="Add a task"]').press("Enter"); await wait(2000);
   check("a task added from the list is shown", await A.has(`Call mom ${n}`));
   await p.getByRole("checkbox", { name: `Done: Buy milk ${n}` }).click(); await settle(2000);
   check("a done task leaves the list", (await p.getByRole("button", { name: `Task Buy milk ${n}` }).count()) === 0, await A.text());
@@ -361,7 +361,7 @@ run(async () => {
   const details = p.locator('[data-testid="task-details"] >> visible=true');
   check("choosing a task shows its details", (await details.count() === 1) && (await details.innerText()).includes(`Call mom ${n}`));
   await details.locator('input[aria-label="Add subtask"]').fill(`Buy flowers ${n}`);
-  await details.locator('input[aria-label="Add subtask"]').press("Enter"); await settle(2000);
+  await details.locator('input[aria-label="Add subtask"]').press("Enter"); await wait(2000);
   check("a subtask added there is shown in it", (await details.innerText()).includes(`Buy flowers ${n}`) && /0 of 1/i.test(await details.innerText()), await details.innerText());
   check("and is on the server, as a subtask of it", await waitForServer(etebase, (s) => {
     const all = s.filter((x) => x.type === types.tasks).flatMap((x) => x.contents);
@@ -413,7 +413,7 @@ run(async () => {
   await A.sync();
 
   // The search of the sidebar finds all kinds of things
-  await vis('input[aria-label="Search"]').fill(`${n}`); await settle(3000);
+  await vis('input[aria-label="Search"]').fill(`${n}`); await wait(3000);
   const results = async (kind) => {
     const group = p.locator(`[data-testid="results-${kind}"] >> visible=true`);
     return (await group.count()) ? group.innerText() : "";
@@ -460,7 +460,7 @@ run(async () => {
   await sideRow("Notes").click(); await settle(2500);
   check("choosing the notes shows the notes column again", await p.locator('[data-testid="notes-column"] >> visible=true').count() === 1);
   await p.locator('[data-testid="notes-column"] >> visible=true').getByRole("button", { name: "New note" }).click(); await settle(2500);
-  await p.keyboard.type(`Notes still work ${n}`); await settle(1500);
+  await p.keyboard.type(`Notes still work ${n}`); await wait(1500);
   await A.sync();
   check("a note is saved to the notebook, not to the calendar", await waitForServer(etebase, (s) => (
     s.some((x) => (x.type === types.notes) && x.contents.some((c) => c.includes(`Notes still work ${n}`))) &&
@@ -478,7 +478,7 @@ run(async () => {
   check("and a contact opens on its own screen", await B.has("US Navy") && await B.has("+1 555 0100"), await B.text());
   await B.back();
   await B.tab("Search all"); await B.settle(2000);
-  await B.vis('input[aria-label="Search everything"]').fill(`${n}`); await B.settle(3000);
+  await B.vis('input[aria-label="Search everything"]').fill(`${n}`); await B.wait(3000);
   check("on a phone, the search of everything has its own field", (await B.text()).includes(`Grace ${n} Hopper`) && (await B.text()).includes(`Call mom ${n}`), await B.text());
   await B.ctx.close();
 

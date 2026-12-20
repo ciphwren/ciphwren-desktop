@@ -107,11 +107,11 @@ run(async () => {
     const group = A.p.locator('[data-testid="results-Notes"] >> visible=true');
     return (await group.count()) ? group.getByRole("button").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label").replace(/^Note /, ""))) : [];
   };
-  await search.fill("kiwis" + n); await A.settle(2500);
+  await search.fill("kiwis" + n); await A.wait(2500);
   check("searching finds a note by its content", JSON.stringify(await found()) === JSON.stringify(["Third " + n]), await found());
-  await search.fill("Second " + n); await A.settle(1500);
+  await search.fill("Second " + n); await A.wait(1500);
   check("and by its title", (await found()).includes("Second " + n) && !(await found()).includes("Third " + n), await found());
-  await search.fill("nothinglikethis" + n); await A.settle(1500);
+  await search.fill("nothinglikethis" + n); await A.wait(1500);
   check("and says so when nothing matches", (await A.text()).includes("Nothing found"));
   await sidebar.getByRole("button", { name: "Clear the search" }).click(); await A.settle(1500);
   check("clearing it lists the notes again", await listed("First " + n) && await listed("Third " + n));

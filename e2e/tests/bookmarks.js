@@ -116,7 +116,7 @@ run(async () => {
   check("and saving it puts it on the server", await waitFor(async () => (await lists(etebase)).some((l) => l.bookmarks.some((x) => (x.url === pageUrl) &&
     (x.name === `${pageTitle} & more`) && (x.savedFrom === "computer")))), (await lists(etebase)).flatMap((l) => l.bookmarks).map((x) => x.name));
   await vis('input[aria-label="Paste a link to save it"]').fill(pageUrl + "/");
-  await vis('input[aria-label="Paste a link to save it"]').press("Enter"); await settle(2500);
+  await vis('input[aria-label="Paste a link to save it"]').press("Enter"); await wait(2500);
   check("saving the same link again doesn't add a second one", (await lists(etebase)).flatMap((l) => l.bookmarks).filter((x) => x.url.startsWith(pageUrl)).length === 1);
   await vis('input[aria-label="Paste a link to save it"]').fill("");
 
@@ -149,7 +149,7 @@ run(async () => {
   check("a pasted link is saved without its tracking parameters", await waitFor(async () => (await lists(etebase)).some((l) => l.bookmarks.some((x) => (x.url === `${tracked}?id=7#part`) && (x.content === `${tracked}?id=7#part`)))),
     (await lists(etebase)).flatMap((l) => l.bookmarks).map((x) => x.url));
   await vis('input[aria-label="Paste a link to save it"]').fill(`${tracked}?id=7&utm_campaign=autumn`);
-  await vis('input[aria-label="Paste a link to save it"]').press("Enter"); await settle(2500);
+  await vis('input[aria-label="Paste a link to save it"]').press("Enter"); await wait(2500);
   check("the same link with other tracking parameters is the same bookmark", (await lists(etebase)).flatMap((l) => l.bookmarks).filter((x) => x.url.startsWith(tracked)).length === 1);
   await vis('input[aria-label="Paste a link to save it"]').fill("");
   await p.getByRole("button", { name: "New bookmark", exact: true }).click(); await settle(800);
@@ -201,7 +201,7 @@ run(async () => {
   check("ticking bookmarks shows the bar for them", (await bar.count() === 1) && (await bar.innerText()).includes("2 selected"));
   await bar.getByRole("button", { name: "Add tag…" }).click();
   await bar.locator('input[aria-label="Tag to add"]').fill("later");
-  await bar.locator('input[aria-label="Tag to add"]').press("Enter"); await settle(2500);
+  await bar.locator('input[aria-label="Tag to add"]').press("Enter"); await wait(2500);
   check("adding a tag to them together, on the server", await waitFor(async () => {
     const all = (await lists(etebase)).flatMap((l) => l.bookmarks);
     return ["reading", "later"].every((t) => all.find((x) => x.url === pageUrl)?.tags?.includes(t)) &&
