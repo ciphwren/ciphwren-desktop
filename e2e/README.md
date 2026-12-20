@@ -36,12 +36,31 @@ They change the data of the test account, so never point them at a real server o
    node setup.js
    node run.js                    # all of them
    node run.js offline.js         # or some of them
-   E2E_SHARD=2/3 node run.js      # every third test, from the second (CI runs 3 parts in parallel)
+   E2E_SHARD=2/3 node run.js      # the second of 3 parts (CI runs them in parallel)
    ```
+
+   The parts are split by each test's seconds in `timings.json`, so they take about as long as each
+   other. The summary of a run ends with "Times for timings.json:"; paste those times in when a test
+   got much longer or shorter, and give a new test its time (a unit test checks every test has one).
 
 A full run takes about 15 minutes, as the tests wait for syncs and reconnections. It starts by
 emptying the test account (deleting all of its notebooks), as the notes that earlier runs left behind
 fill the lists the tests look in; `E2E_KEEP_DATA=1` skips that. Running some of the tests keeps the data.
+
+## Waiting in tests
+
+A test waits for what the app shows, not for a fixed time:
+
+- `waitFor(fn, seconds)` (`lib.js`) for a result: a check on the server, a text on the page.
+- `settle(ms)` after an action (a click, a page load, going back): it returns once nothing on the
+  page changed for half a second and no sync runs (a disabled Sync button, "Syncing…" in the
+  sidebar), at most after `ms`. The helpers (`open`, `back`, `tab`, `sync`, `createNote`…) settle.
+- `wait(ms)`, a fixed pause, only where the page doesn't show the work:
+  - after typing: a note is saved a second after the last key, with nothing changing;
+  - after Undo, going back online or a visibility change, which run on the app's own timers;
+  - in the narrow note editor and in Settings, which show no sync: a save or pin there that a test
+    then checks on the server or on another device;
+  - while a test makes something happen during a sync (`conflicts.js` types while syncs run).
 
 ## Sample data
 

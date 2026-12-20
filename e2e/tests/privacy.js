@@ -46,7 +46,7 @@ run(async () => {
     let body = Buffer.alloc(0);
     try {
       body = await res.body();
-    } catch (e) {
+    } catch {
       // (some responses have none)
     }
     exchanges.push({

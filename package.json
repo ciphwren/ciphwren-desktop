@@ -9,7 +9,7 @@
     "start": "expo start",
     "ios": "expo run:ios",
     "web": "expo start --web",
-    "lint": "eslint src",
+    "lint": "eslint src e2e",
     "test": "node --test \"test/*.test.js\""
   },
   "dependencies": {

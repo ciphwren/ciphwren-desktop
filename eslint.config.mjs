@@ -10,7 +10,7 @@ import globals from "globals";
 
 export default tseslint.config(
   {
-    ignores: ["web-build/", "e2e/", "ios/", "dist/", ".expo/"],
+    ignores: ["web-build/", "e2e/node_modules/", "e2e/*.png", "ios/", "dist/", ".expo/"],
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,
@@ -136,5 +136,20 @@ export default tseslint.config(
       "no-useless-constructor": "off",
       "@typescript-eslint/no-useless-constructor": "warn",
     },
-  }
+  },
+  // The browser tests (Node.js scripts, and functions they run in the page), so an edit that breaks
+  // one is caught before e2e CI
+  {
+    files: ["e2e/**/*.js"],
+    languageOptions: {
+      sourceType: "commonjs",
+      globals: {
+        ...globals.node,
+        ...globals.browser,
+      },
+    },
+    rules: {
+      "@typescript-eslint/no-require-imports": "off",
+    },
+  },
 );

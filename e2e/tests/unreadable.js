@@ -34,7 +34,7 @@ run(async () => {
 
   const b = await launch();
   const A = await session(b, "A", { width: 1400, height: 900 });
-  const { p, wait, settle } = A;
+  const { p, settle } = A;
   await A.login({ username, password }, 9000);
   const side = (label) => p.locator('[data-testid="sidebar"] >> visible=true').getByRole("button", { name: label, exact: true });
   await side("Calendar").click(); await settle(3000);
