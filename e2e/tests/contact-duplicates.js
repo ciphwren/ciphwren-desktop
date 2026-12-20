@@ -17,7 +17,7 @@ run(async () => {
 
   const b = await launch();
   const A = await session(b, "A", { width: 1400, height: 900 });
-  const { p, wait, settle } = A;
+  const { p, settle } = A;
   const sidebar = p.locator('[data-testid="sidebar"] >> visible=true');
   const sideRow = (label) => sidebar.getByRole("button", { name: label, exact: true });
   const entry = () => p.getByRole("button", { name: /^Possible duplicates/ }).locator("visible=true");

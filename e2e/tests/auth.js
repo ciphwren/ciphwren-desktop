@@ -53,18 +53,18 @@ run(async () => {
   let made = true;
   try {
     await (await Etebase.Account.login(username, password, config.serverUrl)).logout();
-  } catch (e) {
+  } catch {
     made = false;
   }
   check("and nothing is made without it", !made);
   await p.getByRole("checkbox", { name: "I understand my password can't be recovered" }).click(); await wait(300);
   await create.click(); await settle(10000);
   check("then the account is made, and set up", await has("Set Up Your Account"), (await p.innerText("body")).slice(0, 300));
-  let loggedIn = false;
+  let loggedIn;
   try {
     await (await Etebase.Account.login(username, password, config.serverUrl)).logout();
     loggedIn = true;
-  } catch (e) {
+  } catch {
     loggedIn = false;
   }
   check("the account is on the server", loggedIn);

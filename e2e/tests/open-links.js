@@ -3,7 +3,7 @@
 // desktop/serve.py with --open-links, writes them down), from notes and from bookmarks, with the left
 // and the middle button, and the window doesn't open them itself, nor contact their sites. The app's
 // own links still work in the window. It uses an account of its own.
-const { launch, session, run, check, config, Etebase, newAccount, waitFor, unique } = require("../lib");
+const { launch, session, run, check, config, newAccount, waitFor, unique } = require("../lib");
 
 run(async () => {
   const n = unique();
@@ -24,7 +24,7 @@ run(async () => {
   const opened = async () => (await (await fetch(config.appUrl + "/opened-links")).json()).filter((x) => x.includes(n));
   const b = await launch();
   const A = await session(b, "A", { width: 1440, height: 900 });
-  const { p, ctx, wait, settle } = A;
+  const { p, ctx, settle } = A;
   // What the window asks for of other sites (none of these may be asked for)
   const contacted = [];
   ctx.on("request", (r) => {
