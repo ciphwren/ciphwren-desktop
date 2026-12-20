@@ -55,17 +55,17 @@ run(async () => {
   const sideRow = (s, label) => s.p.locator('[data-testid="sidebar"] >> visible=true').getByRole("button", { name: label, exact: true });
   await A.login({ username, password });
   await A.finish();
-  await sideRow(A, "Calendar").click(); await A.wait(3000);
+  await sideRow(A, "Calendar").click(); await A.settle(3000);
 
   const title = `Indiana call ${n}`;
-  await A.btn(/^new event$/i).click(); await A.wait(2000);
+  await A.btn(/^new event$/i).click(); await A.settle(2000);
   await A.vis('input[aria-label="Title"]').fill(title);
   await A.vis('input[aria-label="Start time"]').fill("10:00");
   await A.vis('input[aria-label="End time"]').fill("11:00");
   const zoneName = await A.vis('input[aria-label="Time zone"]').inputValue();
   check("a new event is in the device's time zone, by the name the browser has", zoneName === "America/Indianapolis", zoneName);
   check("which the app knows", await A.p.locator('[data-testid="timezone-unknown"] >> visible=true').count() === 0);
-  await A.btn(/^save$/i).click(); await A.wait(3000);
+  await A.btn(/^save$/i).click(); await A.settle(3000);
 
   // The day of the event, in Indiana
   const today = clock("America/Indianapolis", new Date()).date;
@@ -76,24 +76,24 @@ run(async () => {
   // A device in Berlin shows it at the same moment, on its own clock
   const B = await session(b, "B", { width: 1440, height: 900 }, { timezoneId: "Europe/Berlin" });
   await B.login({ username, password });
-  await sideRow(B, "Calendar").click(); await B.wait(3000);
+  await sideRow(B, "Calendar").click(); await B.settle(3000);
   // Its day in Berlin is Indiana's, which from midnight in Berlin to midnight in Indiana is Berlin's
   // yesterday (maybe in the month before), so the calendar's own day can't be the one to look at
   const at = momentOf("America/Indianapolis", today, "10:00");
   const day = clock("Europe/Berlin", at).date;
   if (day.slice(0, 6) !== clock("Europe/Berlin", new Date()).date.slice(0, 6)) {
-    await B.btn(/^previous month$/i).click(); await B.wait(1000);
+    await B.btn(/^previous month$/i).click(); await B.settle(1000);
   }
   const dayName = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" })
     .format(new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(4, 6)) - 1, Number(day.slice(6, 8)), 12)));
-  await B.p.getByRole("button", { name: `${dayName}, ` }).locator("visible=true").first().click(); await B.wait(1000);
-  await B.p.getByRole("button", { name: `Event ${title}` }).locator("visible=true").first().click(); await B.wait(2000);
+  await B.p.getByRole("button", { name: `${dayName}, ` }).locator("visible=true").first().click(); await B.settle(1000);
+  await B.p.getByRole("button", { name: `Event ${title}` }).locator("visible=true").first().click(); await B.settle(2000);
   const berlin = clock("Europe/Berlin", at).time;
   check("opened in Berlin, it's still at 10:00 in Indiana's time zone", ((await B.vis('input[aria-label="Start time"]').inputValue()) === "10:00") &&
     ((await B.vis('input[aria-label="Time zone"]').inputValue()) === "America/Indianapolis"));
   const note = await B.p.locator('[data-testid="timezone-local"] >> visible=true').innerText().catch(() => "");
   check(`and says it starts at ${berlin} there`, note.includes(`Starts at ${berlin} where you are`), note);
-  await B.btn(/^back$/i).click(); await B.wait(1500);
+  await B.btn(/^back$/i).click(); await B.settle(1500);
 
   // An event of another app, in a time zone nobody knows (and without a VTIMEZONE): it's shown on
   // the device's clock, a change that isn't to its times keeps them as they are, and new times are in
@@ -109,18 +109,18 @@ run(async () => {
   await itemMgr.batch([item]);
   await A.sync();
   const open = async (summary) => {
-    await A.p.getByRole("button", { name: `Event ${summary}` }).locator("visible=true").first().click(); await A.wait(2000);
+    await A.p.getByRole("button", { name: `Event ${summary}` }).locator("visible=true").first().click(); await A.settle(2000);
   };
   await open(other);
   check("an event in a time zone nobody knows is shown in the device's", ((await A.vis('input[aria-label="Start time"]').inputValue()) === "13:00") &&
     ((await A.vis('input[aria-label="Time zone"]').inputValue()) === "America/Indianapolis"));
   await A.vis('input[aria-label="Title"]').fill(`${other} (renamed)`);
-  await A.btn(/^save$/i).click(); await A.wait(3000);
+  await A.btn(/^save$/i).click(); await A.settle(3000);
   check("changing its title keeps its times as they are", await waitForEvent(etebase, `${other} (renamed)`, (c) =>
     c.includes(`DTSTART;TZID=Mars/Olympus_Mons:${today}T130000`)), last);
   await open(`${other} (renamed)`);
   await A.vis('input[aria-label="Start time"]').fill("12:00");
-  await A.btn(/^save$/i).click(); await A.wait(3000);
+  await A.btn(/^save$/i).click(); await A.settle(3000);
   check("and new times are in the device's time zone, not floating", await waitForEvent(etebase, `${other} (renamed)`, (c) =>
     c.includes(`DTSTART;TZID=America/Indianapolis:${today}T120000`) && c.includes(`DTEND;TZID=America/Indianapolis:${today}T140000`) &&
     c.includes("BEGIN:VTIMEZONE\r\nTZID:America/Indianapolis\r\n")), last);

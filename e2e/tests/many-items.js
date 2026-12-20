@@ -34,7 +34,7 @@ run(async () => {
 
   const b = await launch();
   const A = await session(b, "A", { width: 1440, height: 900 });
-  const { p, wait } = A;
+  const { p, wait, settle } = A;
   const sidebar = p.locator('[data-testid="sidebar"] >> visible=true');
   const side = (label) => sidebar.getByRole("button", { name: label, exact: true });
 
@@ -47,12 +47,12 @@ run(async () => {
   const names = Array.from({ length: count }, (_x, i) => `Person ${i} ${n}`);
   const vcf = names.map((name, i) => ["BEGIN:VCARD", "VERSION:3.0", `UID:person-${n}-${i}`, `FN:${name}`, `N:${n};Person ${i};;;`,
     `EMAIL:person${i}@example.invalid`, "END:VCARD"].join("\r\n")).join("\r\n") + "\r\n";
-  await side("Contacts").click(); await wait(2500);
+  await side("Contacts").click(); await settle(2500);
   await sidebar.getByRole("button", { name: "My Contacts options" }).click({ force: true }); await wait(600);
-  await p.getByRole("menuitem", { name: "Import into this address book…" }).click(); await wait(800);
+  await p.getByRole("menuitem", { name: "Import into this address book…" }).click(); await settle(800);
   const dialog = p.locator('[data-testid="import-dialog"] >> visible=true');
   const [chooser] = await Promise.all([p.waitForEvent("filechooser"), dialog.getByRole("button", { name: "Choose files…" }).click()]);
-  await chooser.setFiles([{ name: `people-${n}.vcf`, mimeType: "text/vcard", buffer: Buffer.from(vcf) }]); await wait(2000);
+  await chooser.setFiles([{ name: `people-${n}.vcf`, mimeType: "text/vcard", buffer: Buffer.from(vcf) }]); await settle(2000);
   check("the review counts the contacts", (await dialog.locator('[data-testid="import-found"]').innerText()).includes(`${count} contacts found`), await dialog.innerText());
 
   const started = Date.now();
@@ -74,7 +74,7 @@ run(async () => {
     return (onServer.length === count) && names.every((x) => onServer.includes(x));
   }, 60), `${onServer.length} on the server`);
   await dialog.getByRole("button", { name: "Close" }).click(); await wait(500);
-  await side("Contacts").click(); await wait(2000);
+  await side("Contacts").click(); await settle(2000);
   check("and the contacts list them", await A.has(`Person 499 ${n}`) || await A.has(`Person 0 ${n}`), (await A.text()).slice(0, 400));
 
   // Every day since 2015, but not today (cancelled)
@@ -86,13 +86,13 @@ run(async () => {
     `EXDATE:${icalDate(today)}T090000`, "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
   const itemMgr = etebase.getCollectionManager().getItemManager(calendar);
   await itemMgr.batch([await itemMgr.create({ name: uid, mtime: Date.now() }, ics)]);
-  await side("Calendar").click(); await wait(2500);
-  await A.btn(/^sync$/i).click(); await wait(5000);
-  await A.btn(/^week view$/i).click(); await wait(2000);
+  await side("Calendar").click(); await settle(2500);
+  await A.btn(/^sync$/i).click(); await settle(5000);
+  await A.btn(/^week view$/i).click(); await settle(2000);
   const grid = p.locator('[data-testid="time-grid"] >> visible=true');
   const times = grid.getByRole("button", { name: `Event Standup ${n}`, exact: true });
   check("the week shows the daily event on each day but the cancelled one", await times.count() === 6, `${await times.count()} times`);
-  await A.btn(/^day view$/i).click(); await wait(1500);
+  await A.btn(/^day view$/i).click(); await settle(1500);
   check("and today doesn't have it", await grid.getByRole("button", { name: `Event Standup ${n}`, exact: true }).count() === 0, await A.text());
 
   await b.close();

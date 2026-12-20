@@ -27,7 +27,7 @@ run(async () => {
   const { etebase } = account;
   const b = await launch();
   const A = await session(b, "A", { width: 1440, height: 900 });
-  const { p, vis, btn, wait } = A;
+  const { p, vis, btn, wait, settle } = A;
   const sidebar = p.locator('[data-testid="sidebar"] >> visible=true');
   const side = (label) => sidebar.getByRole("button", { name: label, exact: true });
   await A.login(account);
@@ -55,9 +55,9 @@ run(async () => {
   };
 
   // A new task with a due date, added to the second calendar
-  await side("Tasks").click(); await wait(2500);
-  await btn(/^sync$/i).click(); await wait(4000);
-  await btn(/^new task$/i).click(); await wait(2000);
+  await side("Tasks").click(); await settle(2500);
+  await btn(/^sync$/i).click(); await settle(4000);
+  await btn(/^new task$/i).click(); await settle(2000);
   await vis('input[aria-label="Title"]').fill(`Pay rent ${n}`);
   check("no calendar box without a due date", await p.getByRole("checkbox", { name: "Add to calendar" }).locator("visible=true").count() === 0);
   await vis('input[aria-label="Due date"]').fill(isoDate(day(1))); await wait(300);
@@ -65,7 +65,7 @@ run(async () => {
   check("ticked, it offers the calendars, the first one chosen", await btn(/^calendar: my calendar$/i).count() === 1, await A.text());
   await btn(/^calendar: my calendar$/i).click(); await wait(300);
   await p.getByRole("menuitem", { name: `Work ${n}` }).locator("visible=true").first().click(); await wait(300);
-  await btn(/^save$/i).click(); await wait(3000);
+  await btn(/^save$/i).click(); await settle(3000);
 
   let rent, rentEvent;
   check("the task and its event are linked both ways on the server, the event all day on the due day in the chosen calendar", await waitFor(async () => {
@@ -78,19 +78,19 @@ run(async () => {
   const rentUid = uidOf(rent);
 
   // Done and undone
-  await p.getByRole("checkbox", { name: `Done: Pay rent ${n}` }).click(); await wait(1500);
+  await p.getByRole("checkbox", { name: `Done: Pay rent ${n}` }).click(); await settle(1500);
   check("done, the event's title says so", await waitFor(async () => prop((await eventOf(rentUid))?.content, "SUMMARY") === `✓ Pay rent ${n}`));
-  await p.getByRole("button", { name: "Undo" }).click(); await wait(1500);
+  await p.getByRole("button", { name: "Undo" }).click(); await settle(1500);
   check("undone, it's back", await waitFor(async () => prop((await eventOf(rentUid))?.content, "SUMMARY") === `Pay rent ${n}`));
 
   // The due date changed in the editor moves the event
-  await p.getByRole("button", { name: `Task Pay rent ${n}` }).click(); await wait(1500);
+  await p.getByRole("button", { name: `Task Pay rent ${n}` }).click(); await settle(1500);
   const details = p.locator('[data-testid="task-details"] >> visible=true');
-  await details.getByRole("button", { name: "Edit task" }).click(); await wait(2000);
+  await details.getByRole("button", { name: "Edit task" }).click(); await settle(2000);
   check("the editor of a task with an event has the box ticked, with its calendar", (await p.getByRole("checkbox", { name: "Add to calendar", checked: true }).locator("visible=true").count() === 1) &&
     (await btn(new RegExp(`^calendar: work ${n}$`, "i")).count() === 1), await A.text());
   await vis('input[aria-label="Due date"]').fill(isoDate(day(2))); await wait(300);
-  await btn(/^save$/i).click(); await wait(3000);
+  await btn(/^save$/i).click(); await settle(3000);
   check("a new due date moves the event", await waitFor(async () => {
     const e = await eventOf(rentUid);
     return !!e && e.content.includes(`\r\nDTSTART;VALUE=DATE:${icalDate(day(2))}\r\n`) && (uidOf(e.content) === uidOf(rentEvent.content));
@@ -104,22 +104,22 @@ run(async () => {
     "END:VTODO", "END:VCALENDAR", ""].join("\r\n"))]);
 
   // The day view: the event is there, and "Tasks due" lists only the task without one
-  await side("Calendar").click(); await wait(2500);
-  await btn(/^sync$/i).click(); await wait(5000);
-  await btn(/^day view$/i).click(); await wait(1500);
+  await side("Calendar").click(); await settle(2500);
+  await btn(/^sync$/i).click(); await settle(5000);
+  await btn(/^day view$/i).click(); await settle(1500);
   await btn(/^today$/i).click(); await wait(500);
   await btn(/^next day$/i).click(); await wait(500);
-  await btn(/^next day$/i).click(); await wait(1500);
+  await btn(/^next day$/i).click(); await settle(1500);
   check("the day view shows the task's event", await p.getByRole("button", { name: `Event Pay rent ${n}, all day`, exact: true }).locator("visible=true").count() === 1, await A.text());
   const due = p.locator('[data-testid="tasks-due"] >> visible=true');
   check("and Tasks due lists the other task, not the one with the event", (await due.innerText()).includes(`Call bank ${n}`) && !(await due.innerText()).includes(`Pay rent ${n}`), await due.innerText());
 
   // An existing task gets an event when it's ticked in the editor
-  await side("Tasks").click(); await wait(2500);
-  await p.getByRole("button", { name: `Task Call bank ${n}` }).click(); await wait(1500);
-  await details.getByRole("button", { name: "Edit task" }).click(); await wait(2000);
+  await side("Tasks").click(); await settle(2500);
+  await p.getByRole("button", { name: `Task Call bank ${n}` }).click(); await settle(1500);
+  await details.getByRole("button", { name: "Edit task" }).click(); await settle(2000);
   await p.getByRole("checkbox", { name: "Add to calendar" }).locator("visible=true").click(); await wait(300);
-  await btn(/^save$/i).click(); await wait(3000);
+  await btn(/^save$/i).click(); await settle(3000);
   let bankEvent;
   check("an existing task ticked in the editor gets an event, in the first calendar, and keeps its other app's UID", await waitFor(async () => {
     bankEvent = await eventOf(bankUid);
@@ -127,48 +127,48 @@ run(async () => {
   }), bankEvent?.content);
 
   // The due date removed: the event is gone, and so is the link
-  await p.getByRole("button", { name: `Task Call bank ${n}` }).click(); await wait(1500);
-  await details.getByRole("button", { name: "Edit task" }).click(); await wait(2000);
+  await p.getByRole("button", { name: `Task Call bank ${n}` }).click(); await settle(1500);
+  await details.getByRole("button", { name: "Edit task" }).click(); await settle(2000);
   await p.getByText("Clear", { exact: true }).locator("visible=true").first().click(); await wait(300);
-  await btn(/^save$/i).click(); await wait(3000);
+  await btn(/^save$/i).click(); await settle(3000);
   check("without a due date the event is deleted, and the task has no link", await waitFor(async () => !(await eventOf(bankUid)) &&
     !(await eventsIn(myCalendar)).some((x) => x.includes(`SUMMARY:Call bank ${n}`)) && !(await task(`Call bank ${n}`)).includes("X-CIPHWREN-EVENT")));
 
   // Unticked in the editor: the event is gone, and the link
-  await p.getByRole("button", { name: `Task Pay rent ${n}` }).click(); await wait(1500);
-  await details.getByRole("button", { name: "Edit task" }).click(); await wait(2000);
+  await p.getByRole("button", { name: `Task Pay rent ${n}` }).click(); await settle(1500);
+  await details.getByRole("button", { name: "Edit task" }).click(); await settle(2000);
   await p.getByRole("checkbox", { name: "Add to calendar" }).locator("visible=true").click(); await wait(300);
-  await btn(/^save$/i).click(); await wait(3000);
+  await btn(/^save$/i).click(); await settle(3000);
   check("unticked, the event is deleted and the task has no link", await waitFor(async () => !(await eventOf(rentUid)) &&
     !(await eventsIn(work)).some((x) => x.includes(`Pay rent ${n}`)) && !(await task(`Pay rent ${n}`)).includes("X-CIPHWREN-EVENT")));
 
   // Ticked again, then the task deleted: its event is deleted too
-  await p.getByRole("button", { name: `Task Pay rent ${n}` }).click(); await wait(1500);
-  await details.getByRole("button", { name: "Edit task" }).click(); await wait(2000);
+  await p.getByRole("button", { name: `Task Pay rent ${n}` }).click(); await settle(1500);
+  await details.getByRole("button", { name: "Edit task" }).click(); await settle(2000);
   await p.getByRole("checkbox", { name: "Add to calendar" }).locator("visible=true").click(); await wait(300);
-  await btn(/^save$/i).click(); await wait(3000);
+  await btn(/^save$/i).click(); await settle(3000);
   check("ticked again, it has an event", await waitFor(async () => !!(await eventOf(rentUid))));
-  await p.getByRole("button", { name: `Task Pay rent ${n}` }).click(); await wait(1500);
-  await details.getByRole("button", { name: "Edit task" }).click(); await wait(2000);
-  await btn(/^delete$/i).click(); await wait(800);
-  await p.getByRole("button", { name: /^ok$/i }).locator("visible=true").first().click(); await wait(3000);
+  await p.getByRole("button", { name: `Task Pay rent ${n}` }).click(); await settle(1500);
+  await details.getByRole("button", { name: "Edit task" }).click(); await settle(2000);
+  await btn(/^delete$/i).click(); await settle(800);
+  await p.getByRole("button", { name: /^ok$/i }).locator("visible=true").first().click(); await settle(3000);
   check("deleting the task deletes its event", await waitFor(async () => !(await task(`Pay rent ${n}`)) && !(await eventOf(rentUid)) &&
     !(await eventsIn(myCalendar)).some((x) => x.includes(`Pay rent ${n}`))));
 
   // A repeating task: the next time gets an event of its own when one is done
-  await btn(/^new task$/i).click(); await wait(2000);
+  await btn(/^new task$/i).click(); await settle(2000);
   await vis('input[aria-label="Title"]').fill(`Water plants ${n}`);
   await vis('input[aria-label="Due date"]').fill(isoDate(day(1))); await wait(300);
   await btn(/^repeat weekly$/i).click(); await wait(300);
   await p.getByRole("checkbox", { name: "Add to calendar" }).locator("visible=true").click(); await wait(300);
-  await btn(/^save$/i).click(); await wait(3000);
+  await btn(/^save$/i).click(); await settle(3000);
   let water;
   check("a repeating task has one event", await waitFor(async () => {
     water = await task(`Water plants ${n}`);
     return !!water && !!(await eventOf(uidOf(water)));
   }));
   const waterUid = uidOf(water);
-  await p.getByRole("checkbox", { name: `Done: Water plants ${n}` }).click(); await wait(3000);
+  await p.getByRole("checkbox", { name: `Done: Water plants ${n}` }).click(); await settle(3000);
   let next, nextEvent;
   check("done, its event says so, and the next time has an event of its own a week later", await waitFor(async () => {
     const all = (await contents(etebase, taskList)).filter((x) => x.includes(`SUMMARY:Water plants ${n}`));

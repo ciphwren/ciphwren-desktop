@@ -33,7 +33,7 @@ run(async () => {
   const moveTo = async (name, notebook) => {
     await row(name).click({ button: "right" }); await A.wait(500);
     await item("Move to…").click(); await A.wait(300);
-    await item(`Move to ${notebook}`).click(); await A.wait(1500);
+    await item(`Move to ${notebook}`).click(); await A.settle(1500);
   };
 
   // Moving a note
@@ -43,7 +43,7 @@ run(async () => {
   check("and not the browser's", await A.p.evaluate(() => window.browserMenu) === false);
   await item("Move to…").click(); await A.wait(300);
   check("Move lists the other notebooks", await item(`Move to ${work}`).count() === 1 && await item("Move to My Notes").count() === 0);
-  await item(`Move to ${work}`).click(); await A.wait(1500);
+  await item(`Move to ${work}`).click(); await A.settle(1500);
   check("it says where the note went", (await A.text()).includes(`Moved the note to ${work}`), await A.text());
   check("the note is in the other notebook on the server, with its content", await waitFor(async () =>
     (await api.noteContent(work, alpha)) === "content of " + alpha && !(await names("My Notes")).includes(alpha)), [await names(work), await names("My Notes")]);
@@ -59,14 +59,14 @@ run(async () => {
 
   // Deleting one
   await row(beta).click({ button: "right" }); await A.wait(500);
-  await item("Delete").click(); await A.wait(1500);
+  await item("Delete").click(); await A.settle(1500);
   check("Delete deletes it without asking: it leaves the list at once, with Undo", await row(beta).count() === 0 &&
     await A.btn(/^undo$/i).count() === 1);
   check("and it's deleted on the server when the message goes away", await waitFor(async () => (await api.noteNames()).includes(`DELETED:${beta}`) &&
     !(await names("My Notes")).includes(beta)), await api.noteNames());
 
   // The open note, with what was typed in it a moment ago (not saved yet)
-  await row(gamma).click(); await A.wait(2500);
+  await row(gamma).click(); await A.settle(2500);
   await (await A.editor()).fill("typed just now"); await A.wait(100);
   await moveTo(gamma, work);
   check("the open note is moved with what was just typed", await waitFor(async () => (await api.noteContent(work, gamma)) === "typed just now"),
@@ -79,13 +79,13 @@ run(async () => {
   check("which doesn't bring it back in the old one when the editor is left", !(await names("My Notes")).includes(gamma), await names("My Notes"));
 
   // The selected notes
-  await A.p.goto(config.appUrl + "/notes"); await A.wait(5000);
+  await A.p.goto(config.appUrl + "/notes"); await A.settle(5000);
   await row(delta).click({ modifiers: ["Control"] }); await A.wait(300);
   await row(epsilon).click({ modifiers: ["Control"] }); await A.wait(300);
   await row(delta).click({ button: "right" }); await A.wait(500);
   check("on a selected note, the menu is for all of the selected ones", await item("Delete 2 notes").count() === 1);
   await item("Move to…").click(); await A.wait(300);
-  await item(`Move to ${work}`).click(); await A.wait(1500);
+  await item(`Move to ${work}`).click(); await A.settle(1500);
   check("it says how many were moved", (await A.text()).includes(`Moved 2 notes to ${work}`), await A.text());
   check("and both are in the other notebook on the server", await waitFor(async () => {
     const there = await names(work);

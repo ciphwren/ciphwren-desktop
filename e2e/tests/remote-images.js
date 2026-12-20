@@ -9,7 +9,7 @@ run(async () => {
   const remote = [];
   A.p.on("request", (r) => { if (/placehold\.co/.test(r.url())) remote.push(r.url()); });
   await A.login();
-  await A.open(name); await A.wait(2000);
+  await A.open(name); await A.settle(2000);
   const state = () => A.p.evaluate(() => ({
     placeholders: [...document.querySelectorAll('[aria-label^="Load image from"]')].filter((e) => e.offsetParent).length,
     spinners: [...document.querySelectorAll("[role=progressbar]")].filter((e) => e.offsetParent).length,
@@ -20,13 +20,13 @@ run(async () => {
   check("the embedded image is shown", s.images === 1, s);
   check("nothing was loaded from the internet", remote.length === 0, remote);
   for (let i = 0; i < 4; i++) {
-    await A.p.locator('[aria-label^="Load image from"] >> visible=true').first().click(); await A.wait(2500);
+    await A.p.locator('[aria-label^="Load image from"] >> visible=true').first().click(); await A.settle(2500);
   }
   await A.wait(3000);
   s = await state();
   check("tapped, they are loaded", s.placeholders === 0 && remote.length >= 4, { ...s, requests: remote.length });
   check("the broken one says it could not be loaded", await waitFor(async () => /could not be loaded/.test(await A.p.innerText("body")), 15));
-  await A.back(); await A.open(name); await A.wait(5000);
+  await A.back(); await A.open(name); await A.settle(5000);
   s = await state();
   check("reopened: no spinner over the loaded images", s.spinners === 0 && s.placeholders === 0, s);
   await b.close();

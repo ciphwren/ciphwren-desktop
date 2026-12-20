@@ -56,7 +56,7 @@ run(async () => {
 
   const b = await launch();
   const A = await session(b, "A", { width: 1440, height: 900 }, { timezoneId: "Europe/Berlin" });
-  const { p, vis, btn, wait } = A;
+  const { p, vis, btn, wait, settle } = A;
   const sidebar = p.locator('[data-testid="sidebar"] >> visible=true');
   const sideRow = (label) => sidebar.getByRole("button", { name: label, exact: true });
   const grid = p.locator('[data-testid="time-grid"] >> visible=true');
@@ -94,9 +94,9 @@ run(async () => {
   ].join("\r\n"));
 
   // The day view, a number of days after today
-  await sideRow("Calendar").click(); await wait(3000);
-  await btn(/^sync$/i).click(); await wait(5000);
-  await btn(/^day view$/i).click(); await wait(1500);
+  await sideRow("Calendar").click(); await settle(3000);
+  await btn(/^sync$/i).click(); await settle(5000);
+  await btn(/^day view$/i).click(); await settle(1500);
   const goto = async (k) => {
     await btn(/^today$/i).click(); await wait(500);
     for (let i = 0; i < k; i++) {
@@ -118,16 +118,16 @@ run(async () => {
 
   // All times: the event moves to 10:00, and its cancelled and changed times move with it
   await goto(0);
-  await block(title).click(); await wait(2000);
+  await block(title).click(); await settle(2000);
   check("opening a time of a repeating event says that it's one of its times",
     (await vis('[data-testid="repeat-note"]').innerText()).includes("This is the time on"), await vis('[data-testid="repeat-note"]').innerText());
   await vis('input[aria-label="Start time"]').fill("10:00");
   await vis('input[aria-label="End time"]').fill("10:30");
-  await btn(/^save$/i).click(); await wait(1000);
+  await btn(/^save$/i).click(); await settle(1000);
   check("saving it asks whether it's for only this time or all of them", (await choice.count() === 1) &&
     (await choice.getByRole("button", { name: "All times", exact: true }).count() === 1) &&
     (await choice.getByRole("button", { name: "Only this time", exact: true }).count() === 1));
-  await choice.getByRole("button", { name: "All times", exact: true }).click(); await wait(3000);
+  await choice.getByRole("button", { name: "All times", exact: true }).click(); await settle(3000);
   check("all times: the event starts at 10:00, with its rule, as one item with one event", await waitForEvent(etebase, uid, (c) =>
     (main(c).length === 1) && (line(main(c)[0], "DTSTART") === `DTSTART;TZID=Europe/Berlin:${t(0, "100000")}`) &&
     (line(main(c)[0], "RRULE") === "RRULE:FREQ=DAILY;COUNT=10") && (line(main(c)[0], "SUMMARY") === `SUMMARY:${title}`)), detail());
@@ -141,10 +141,10 @@ run(async () => {
 
   // Only this time: the fourth day gets a title of its own
   await goto(3);
-  await block(title).click(); await wait(2000);
+  await block(title).click(); await settle(2000);
   await vis('input[aria-label="Title"]').fill(`Standup (special) ${n}`);
-  await btn(/^save$/i).click(); await wait(1000);
-  await choice.getByRole("button", { name: "Only this time", exact: true }).click(); await wait(3000);
+  await btn(/^save$/i).click(); await settle(1000);
+  await choice.getByRole("button", { name: "Only this time", exact: true }).click(); await settle(3000);
   check("only this time: that time is changed, as a VEVENT with its RECURRENCE-ID", await waitForEvent(etebase, uid, (c) =>
     (line(at(c, t(3, "100000")), "SUMMARY") === `SUMMARY:Standup (special) ${n}`) &&
     (line(at(c, t(3, "100000")), "DTSTART") === `DTSTART;TZID=Europe/Berlin:${t(3, "100000")}`) &&
@@ -160,12 +160,12 @@ run(async () => {
     for (let i = 1; i <= 6; i++) {
       await p.mouse.move(x, y + dy * i / 6); await wait(50);
     }
-    await p.mouse.up(); await wait(1000);
+    await p.mouse.up(); await settle(1000);
   };
   await goto(4);
   await drag(block(title), 48);
   check("dragging a time of a repeating event asks which times move", await choice.count() === 1);
-  await choice.getByRole("button", { name: "Only this time", exact: true }).click(); await wait(3000);
+  await choice.getByRole("button", { name: "Only this time", exact: true }).click(); await settle(3000);
   check("only that time moves to 11:00", await waitForEvent(etebase, uid, (c) =>
     (line(at(c, t(4, "100000")), "DTSTART") === `DTSTART;TZID=Europe/Berlin:${t(4, "110000")}`) &&
     (line(at(c, t(4, "100000")), "DTEND") === `DTEND;TZID=Europe/Berlin:${t(4, "113000")}`) &&
@@ -174,10 +174,10 @@ run(async () => {
 
   // A new title for all times: the times that had the event's title get it too, the others keep theirs
   await goto(0);
-  await block(title).click(); await wait(2000);
+  await block(title).click(); await settle(2000);
   await vis('input[aria-label="Title"]').fill(`Daily ${n}`);
-  await btn(/^save$/i).click(); await wait(1000);
-  await choice.getByRole("button", { name: "All times", exact: true }).click(); await wait(3000);
+  await btn(/^save$/i).click(); await settle(1000);
+  await choice.getByRole("button", { name: "All times", exact: true }).click(); await settle(3000);
   check("a new title for all times is the event's", await waitForEvent(etebase, uid, (c) =>
     line(main(c)[0], "SUMMARY") === `SUMMARY:Daily ${n}`), detail());
   check("and of the time that was only moved, which keeps its time", (line(at(last, t(4, "100000")), "SUMMARY") === `SUMMARY:Daily ${n}`) &&
@@ -187,35 +187,35 @@ run(async () => {
 
   // Deleting only this time cancels it (EXDATE); one that was changed is then gone too
   await goto(5);
-  await block(`Daily ${n}`).click(); await wait(2000);
-  await btn(/^delete$/i).click(); await wait(1000);
+  await block(`Daily ${n}`).click(); await settle(2000);
+  await btn(/^delete$/i).click(); await settle(1000);
   check("deleting a time of a repeating event asks which times", await choice.count() === 1);
-  await choice.getByRole("button", { name: "Only this time", exact: true }).click(); await wait(3000);
+  await choice.getByRole("button", { name: "Only this time", exact: true }).click(); await settle(3000);
   check("only this time: it's cancelled, and the event is still there", await waitForEvent(etebase, uid, (c) =>
     (main(c).length === 1) && exdates(main(c)[0]).includes(t(5, "100000")) && exdates(main(c)[0]).includes(t(2, "100000"))), detail());
   check("the calendar doesn't show it anymore, and shows the next day", ((await shows(5, `Daily ${n}`)) === false) && await shows(6, `Daily ${n}`, "10:00"),
     await grid.innerText());
   await goto(3);
-  await block(`Standup (special) ${n}`).click(); await wait(2000);
-  await btn(/^delete$/i).click(); await wait(1000);
-  await choice.getByRole("button", { name: "Only this time", exact: true }).click(); await wait(3000);
+  await block(`Standup (special) ${n}`).click(); await settle(2000);
+  await btn(/^delete$/i).click(); await settle(1000);
+  await choice.getByRole("button", { name: "Only this time", exact: true }).click(); await settle(3000);
   check("deleting a changed time removes it, and cancels it", await waitForEvent(etebase, uid, (c) =>
     !at(c, t(3, "100000")) && exdates(main(c)[0]).includes(t(3, "100000")) && !!at(c, t(1, "100000"))), detail());
 
   // Repeating in another way: the times that were changed or cancelled belong to the old rule
   await goto(0);
-  await block(`Daily ${n}`).click(); await wait(2000);
+  await block(`Daily ${n}`).click(); await settle(2000);
   await btn(/^repeat weekly$/i).click(); await wait(300);
-  await btn(/^save$/i).click(); await wait(3000);
+  await btn(/^save$/i).click(); await settle(3000);
   check("a change to how it repeats is for all times, without asking", await choice.count() === 0);
   check("and the changed and cancelled times are gone with the old rule", await waitForEvent(etebase, uid, (c) =>
     (c.length === 1) && (line(c[0], "RRULE") === "RRULE:FREQ=WEEKLY") && (exdates(c[0]).length === 0)), detail());
 
   // Deleting all times deletes the event
   await goto(0);
-  await block(`Daily ${n}`).click(); await wait(2000);
-  await btn(/^delete$/i).click(); await wait(1000);
-  await choice.getByRole("button", { name: "All times", exact: true }).click(); await wait(3000);
+  await block(`Daily ${n}`).click(); await settle(2000);
+  await btn(/^delete$/i).click(); await settle(1000);
+  await choice.getByRole("button", { name: "All times", exact: true }).click(); await settle(3000);
   check("all times: the event is deleted", await waitForEvent(etebase, uid, (c) => !c), detail());
 
   await b.close();

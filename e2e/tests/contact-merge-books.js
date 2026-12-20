@@ -38,7 +38,7 @@ run(async () => {
 
   const b = await launch();
   const A = await session(b, "A", { width: 1400, height: 900 });
-  const { p, vis, btn, wait } = A;
+  const { p, vis, btn, wait, settle } = A;
   const sidebar = p.locator('[data-testid="sidebar"] >> visible=true');
   const sideRow = (label) => sidebar.getByRole("button", { name: label, exact: true });
   const entry = () => p.getByRole("button", { name: /^Possible duplicates/ }).locator("visible=true");
@@ -77,10 +77,10 @@ run(async () => {
   const own2 = await addContact(etebase, col, `bo-q2-${n}`, `FN:Bo Q Roh ${n}`, "REV:20230101T000000Z", "TEL:211 5555555", `EMAIL:bo${n}@example.invalid`);
   const copy = await addContact(etebase, col, `bo-c-${n}`, "REV:20260101T000000Z", "TEL:0030 211 5555555");
 
-  await sideRow("Contacts").click(); await wait(2000);
+  await sideRow("Contacts").click(); await settle(2000);
   await A.sync();
   await waitFor(async () => await entry().count() === 1, 15);
-  await entry().first().click(); await wait(2500);
+  await entry().first().click(); await settle(2500);
   const cards = p.locator('[data-testid="duplicate-group"] >> visible=true');
   const card = (name) => cards.filter({ hasText: name }).first();
   check("both people are suggested", await cards.count() === 2, await A.text());
@@ -92,21 +92,21 @@ run(async () => {
     (await picker.getAttribute("aria-label")).endsWith(`: Work ${n}`), await cy.innerText());
   await picker.click(); await wait(500);
   await p.getByRole("menuitem", { name: home }).click(); await wait(500);
-  await cy.getByRole("button", { name: "Merge", exact: true }).click(); await wait(800);
+  await cy.getByRole("button", { name: "Merge", exact: true }).click(); await settle(800);
 
   // While it waits, the contact list and the editor show it as the item it'll be in that book, and
   // saving it there writes the merge first and then changes that item
   const undo = p.getByRole("button", { name: "Undo" });
-  await sideRow("Contacts").click(); await wait(1200);
-  await p.getByRole("button", { name: `Contact Cy Ann ${n}` }).locator("visible=true").first().click(); await wait(800);
-  await btn(/^edit contact$/i).click(); await wait(1200);
+  await sideRow("Contacts").click(); await settle(1200);
+  await p.getByRole("button", { name: `Contact Cy Ann ${n}` }).locator("visible=true").first().click(); await settle(800);
+  await btn(/^edit contact$/i).click(); await settle(1200);
   const editing = new URL(p.url()).searchParams;
   const shownAs = editing.get("itemUid");
   check("while the merge waits, the editor opens the merged contact in the chosen book", await undo.count() === 1 && editing.get("colUid") === col.uid &&
     await vis('input[aria-label="Name"]').inputValue() === `Cy Ann ${n}` && await vis('input[aria-label="Email"]').inputValue() === `cy${n}@example.invalid`,
   `${p.url()}\n${await A.text()}`);
   await vis('textarea[aria-label="Note"]').fill("edited");
-  await btn(/^save$/i).click(); await wait(1500);
+  await btn(/^save$/i).click(); await settle(1500);
 
   let homeItems; let workItems;
   const moved = await waitFor(async () => {
@@ -129,8 +129,8 @@ run(async () => {
     JSON.stringify(members(groupNow.content)) === JSON.stringify([`urn:uuid:cy-b-${n}`, "urn:uuid:someone-else"]), groupNow.content);
 
   // With the read-only book: two of its contacts can't both be merged
-  await sideRow("Contacts").click(); await wait(1500);
-  await entry().first().click(); await wait(2500);
+  await sideRow("Contacts").click(); await settle(1500);
+  await entry().first().click(); await settle(2500);
   const bo = card(`Bo Rho ${n}`);
   const merge = bo.getByRole("button", { name: "Merge", exact: true });
   const disabled = async () => await merge.getAttribute("aria-disabled") === "true";
@@ -150,7 +150,7 @@ run(async () => {
   await include(`Bo Q Roh ${n}`).click(); await wait(500);
   check("a contact with nothing it doesn't have can be", !await disabled() && /stays as it is/i.test(await bo.innerText()), await bo.innerText());
   const roVisible = await bo.innerText();
-  await merge.click(); await wait(1500);
+  await merge.click(); await settle(1500);
 
   // Without the read-only ones, the others are merged as usual
   await include(`Bo Ro ${n}`).click(); await wait(300);

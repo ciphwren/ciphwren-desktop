@@ -60,7 +60,7 @@ run(async () => {
 
   const b = await launch();
   const A = await session(b, "A", { width: 1440, height: 900 }, { permissions: ["clipboard-read", "clipboard-write"] });
-  const { p, vis, wait } = A;
+  const { p, vis, wait, settle } = A;
   await A.login({ username, password }, 9000);
   const sidebar = p.locator('[data-testid="sidebar"] >> visible=true');
   const side = (label) => sidebar.getByRole("button", { name: label, exact: true });
@@ -70,7 +70,7 @@ run(async () => {
   // The section, right under the notes, and its bookmark lists
   const sections = await sidebar.getByRole("button").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
   check("Bookmarks is a section of the sidebar, right under Notes", sections.indexOf("Bookmarks") === sections.indexOf("Notes") + 1, sections);
-  await side("Bookmarks").click(); await wait(2500);
+  await side("Bookmarks").click(); await settle(2500);
   check("its list has all bookmarks and the bookmark lists", (await side("All bookmarks").count() === 1) &&
     (await side("Bookmark list Bookmarks").count() === 1) && (await side("Bookmark list Work links").count() === 1));
   check("with a + to make a list, and a ⋯ menu for each", (await sidebar.getByRole("button", { name: "New bookmark list" }).count() === 1) &&
@@ -94,7 +94,7 @@ run(async () => {
   await list.getByRole("button", { name: `Copy link of Spreewald ${n}` }).click(); await wait(500);
   check("copying puts the bookmark's link on the clipboard", (await p.evaluate(() => navigator.clipboard.readText())) === "https://en.wikipedia.org/wiki/Spreewald");
 
-  await list.getByRole("button", { name: `Bookmark Spreewald ${n}` }).click(); await wait(800);
+  await list.getByRole("button", { name: `Bookmark Spreewald ${n}` }).click(); await settle(800);
   check("the panel says where a bookmark was saved from", (await panel.locator('[data-testid="bookmark-saved"]').innerText()).includes("Saved 28 Sept 2026 from Android (Share)") ||
     (await panel.locator('[data-testid="bookmark-saved"]').innerText()).includes("Saved 28 Sep 2026 from Android (Share)"), await panel.locator('[data-testid="bookmark-saved"]').innerText());
 
@@ -116,29 +116,29 @@ run(async () => {
   check("and saving it puts it on the server", await waitFor(async () => (await lists(etebase)).some((l) => l.bookmarks.some((x) => (x.url === pageUrl) &&
     (x.name === `${pageTitle} & more`) && (x.savedFrom === "computer")))), (await lists(etebase)).flatMap((l) => l.bookmarks).map((x) => x.name));
   await vis('input[aria-label="Paste a link to save it"]').fill(pageUrl + "/");
-  await vis('input[aria-label="Paste a link to save it"]').press("Enter"); await wait(2500);
+  await vis('input[aria-label="Paste a link to save it"]').press("Enter"); await settle(2500);
   check("saving the same link again doesn't add a second one", (await lists(etebase)).flatMap((l) => l.bookmarks).filter((x) => x.url.startsWith(pageUrl)).length === 1);
   await vis('input[aria-label="Paste a link to save it"]').fill("");
 
   // Editing it in the panel
-  await list.getByRole("button", { name: `Bookmark ${pageTitle} & more` }).click(); await wait(800);
+  await list.getByRole("button", { name: `Bookmark ${pageTitle} & more` }).click(); await settle(800);
   await panel.locator('input[aria-label="Note"], textarea[aria-label="Note"]').first().fill("Read it later");
   await panel.getByRole("button", { name: "Add tag", exact: true }).click();
   await panel.locator('input[aria-label="New tag"]').fill("Reading");
   await panel.locator('input[aria-label="New tag"]').press("Enter");
-  await panel.getByRole("button", { name: "Save changes" }).click(); await wait(2500);
+  await panel.getByRole("button", { name: "Save changes" }).click(); await settle(2500);
   check("the panel saves its note and tags to the server", await waitFor(async () => (await lists(etebase)).some((l) => l.bookmarks.some((x) => (x.url === pageUrl) &&
     (x.description === "Read it later") && (JSON.stringify(x.tags) === "[\"reading\"]")))), (await lists(etebase)).flatMap((l) => l.bookmarks).filter((x) => x.url === pageUrl));
   check("the list shows them", (await list.innerText()).includes("Read it later") && (await list.innerText()).includes("#reading"));
 
   // A new one with the panel, into another list
-  await p.getByRole("button", { name: "New bookmark", exact: true }).click(); await wait(800);
+  await p.getByRole("button", { name: "New bookmark", exact: true }).click(); await settle(800);
   check("\"New bookmark\" opens the panel empty", ((await panel.getAttribute("aria-label")) === "New bookmark") && ((await panel.locator('input[aria-label="Link"]').inputValue()) === ""));
   await panel.locator('input[aria-label="Link"]').fill(`https://example.com/manual-${n}`);
   await panel.locator('input[aria-label="Title"]').fill(`Manual ${n}`);
   await panel.getByRole("button", { name: /^List: / }).click(); await wait(500);
   await p.getByRole("menuitem", { name: "Work links" }).click(); await wait(300);
-  await panel.getByRole("button", { name: "Save bookmark" }).click(); await wait(2500);
+  await panel.getByRole("button", { name: "Save bookmark" }).click(); await settle(2500);
   check("a new one from the panel is saved in the chosen list", await waitFor(async () => (await lists(etebase)).some((l) => (l.name === "Work links") &&
     l.bookmarks.some((x) => (x.url === `https://example.com/manual-${n}`) && (x.name === `Manual ${n}`)))));
 
@@ -149,10 +149,10 @@ run(async () => {
   check("a pasted link is saved without its tracking parameters", await waitFor(async () => (await lists(etebase)).some((l) => l.bookmarks.some((x) => (x.url === `${tracked}?id=7#part`) && (x.content === `${tracked}?id=7#part`)))),
     (await lists(etebase)).flatMap((l) => l.bookmarks).map((x) => x.url));
   await vis('input[aria-label="Paste a link to save it"]').fill(`${tracked}?id=7&utm_campaign=autumn`);
-  await vis('input[aria-label="Paste a link to save it"]').press("Enter"); await wait(2500);
+  await vis('input[aria-label="Paste a link to save it"]').press("Enter"); await settle(2500);
   check("the same link with other tracking parameters is the same bookmark", (await lists(etebase)).flatMap((l) => l.bookmarks).filter((x) => x.url.startsWith(tracked)).length === 1);
   await vis('input[aria-label="Paste a link to save it"]').fill("");
-  await p.getByRole("button", { name: "New bookmark", exact: true }).click(); await wait(800);
+  await p.getByRole("button", { name: "New bookmark", exact: true }).click(); await settle(800);
   await panel.locator('input[aria-label="Link"]').fill(`https://example.com/pasted-${n}?gclid=1&page=2`);
   check("pasting into the panel's field takes them out there", (await panel.locator('input[aria-label="Link"]').inputValue()) === `https://example.com/pasted-${n}?page=2`);
   await panel.locator('input[aria-label="Link"]').fill("");
@@ -169,9 +169,9 @@ run(async () => {
   await p.getByRole("tab", { name: "#reading" }).click(); await wait(500);
   check("a tag shows its bookmarks only", (await list.innerText()).includes(pageTitle) && !(await list.innerText()).includes(`Spreewald ${n}`));
   await p.getByRole("tab", { name: "All", exact: true }).click(); await wait(500);
-  await side("Bookmark list Work links").click(); await wait(1000);
+  await side("Bookmark list Work links").click(); await settle(1000);
   check("a list of the sidebar shows its bookmarks only", (await list.innerText()).includes(`Spreewald ${n}`) && !(await list.innerText()).includes(pageTitle));
-  await side("All bookmarks").click(); await wait(1000);
+  await side("All bookmarks").click(); await settle(1000);
 
   // Deleting, and undoing it: it leaves the list at once, and is only deleted on the server when the
   // message with Undo goes away (8 seconds), so Undo changes nothing on the server
@@ -184,11 +184,11 @@ run(async () => {
     return ret;
   };
   const manualItems = await itemsNamed(`Manual ${n}`);
-  await list.getByRole("button", { name: `Delete Manual ${n}` }).click(); await wait(1500);
+  await list.getByRole("button", { name: `Delete Manual ${n}` }).click(); await settle(1500);
   check("deleting asks nothing, it leaves the list at once", await list.getByRole("button", { name: `Delete Manual ${n}` }).count() === 0);
   check("and an Undo message is shown", (await p.getByRole("button", { name: "Undo" }).count()) === 1);
   check("it isn't deleted on the server yet", (await lists(etebase)).some((l) => l.bookmarks.some((x) => x.name === `Manual ${n}`)));
-  await p.getByRole("button", { name: "Undo" }).click(); await wait(1500);
+  await p.getByRole("button", { name: "Undo" }).click(); await settle(1500);
   check("undo shows it again", await list.getByRole("button", { name: `Delete Manual ${n}` }).count() === 1);
   await wait(8000);
   check("and it's never deleted on the server, nor saved again as a new one", (await lists(etebase)).some((l) => (l.name === "Work links") &&
@@ -201,14 +201,14 @@ run(async () => {
   check("ticking bookmarks shows the bar for them", (await bar.count() === 1) && (await bar.innerText()).includes("2 selected"));
   await bar.getByRole("button", { name: "Add tag…" }).click();
   await bar.locator('input[aria-label="Tag to add"]').fill("later");
-  await bar.locator('input[aria-label="Tag to add"]').press("Enter"); await wait(2500);
+  await bar.locator('input[aria-label="Tag to add"]').press("Enter"); await settle(2500);
   check("adding a tag to them together, on the server", await waitFor(async () => {
     const all = (await lists(etebase)).flatMap((l) => l.bookmarks);
     return ["reading", "later"].every((t) => all.find((x) => x.url === pageUrl)?.tags?.includes(t)) &&
       ["travel", "later"].every((t) => all.find((x) => x.name === `Spreewald ${n}`)?.tags?.includes(t));
   }));
   await bar.getByRole("button", { name: "Move to…" }).click(); await wait(500);
-  await p.getByRole("menuitem", { name: "Work links" }).click(); await wait(3000);
+  await p.getByRole("menuitem", { name: "Work links" }).click(); await settle(3000);
   check("moving them together to another list, on the server", await waitFor(async () => {
     const l = await lists(etebase);
     return l.find((x) => x.name === "Work links").bookmarks.some((x) => (x.url === pageUrl) && (x.description === "Read it later") && (x.savedFrom === "computer")) &&
@@ -216,7 +216,7 @@ run(async () => {
   }));
   await list.getByRole("checkbox", { name: `Select ${pageTitle} & more` }).click();
   await list.getByRole("checkbox", { name: `Select Manual ${n}` }).click(); await wait(300);
-  await bar.getByRole("button", { name: "Delete" }).click(); await wait(1500);
+  await bar.getByRole("button", { name: "Delete" }).click(); await settle(1500);
   check("deleting them together, with one Undo for both", (await p.innerText("body")).includes("2 bookmarks deleted"));
   check("they leave the list at once", await list.getByRole("button", { name: `Delete Manual ${n}` }).count() === 0);
   check("and are deleted on the server when the message goes away", await waitFor(async () => !(await lists(etebase)).some((l) => l.bookmarks.some((x) => [pageUrl, `https://example.com/manual-${n}`].includes(x.url)))));
@@ -233,17 +233,17 @@ run(async () => {
   };
   await list.getByRole("checkbox", { name: `Select Spreewald ${n}` }).click(); await wait(300);
   await bar.getByRole("button", { name: "Move to…" }).click(); await wait(500);
-  await p.getByRole("menuitem", { name: "Bookmarks" }).click(); await wait(3000);
+  await p.getByRole("menuitem", { name: "Bookmarks" }).click(); await settle(3000);
   check("a moved bookmark keeps the meta this app doesn't know, on the server", await waitFor(() => keptAll("Bookmarks")), await spreewald());
   const spreewaldItems = await itemsNamed(`Spreewald ${n}`);
-  await list.getByRole("button", { name: `Delete Spreewald ${n}` }).click(); await wait(1500);
+  await list.getByRole("button", { name: `Delete Spreewald ${n}` }).click(); await settle(1500);
   check("(deleted)", await list.getByRole("button", { name: `Delete Spreewald ${n}` }).count() === 0);
-  await p.getByRole("button", { name: "Undo" }).click(); await wait(1500);
+  await p.getByRole("button", { name: "Undo" }).click(); await settle(1500);
   await wait(8000);
   check("and undo leaves it as it was, the same item", (await keptAll("Bookmarks")) && (await itemsNamed(`Spreewald ${n}`)) === spreewaldItems, await spreewald());
   await list.getByRole("checkbox", { name: `Select Spreewald ${n}` }).click(); await wait(300);
   await bar.getByRole("button", { name: "Move to…" }).click(); await wait(500);
-  await p.getByRole("menuitem", { name: "Work links" }).click(); await wait(3000);
+  await p.getByRole("menuitem", { name: "Work links" }).click(); await settle(3000);
   check("(moved back)", await waitFor(() => keptAll("Work links")), await spreewald());
   check("no page was asked for apart from \"Get title\"", pageRequests === 1, pageRequests);
 
@@ -270,15 +270,15 @@ run(async () => {
   const importFile = { name: `bookmarks-${n}.html`, mimeType: "text/html", buffer: Buffer.from(html) };
   const importDialog = p.locator('[data-testid="import-dialog"] >> visible=true');
   await sidebar.getByRole("button", { name: "Work links options" }).click({ force: true }); await wait(600);
-  await p.getByRole("menuitem", { name: "Import into this bookmark list…" }).click(); await wait(800);
+  await p.getByRole("menuitem", { name: "Import into this bookmark list…" }).click(); await settle(800);
   check("the import says it takes browser bookmark files", (await importDialog.innerText()).includes(".html") && (await importDialog.innerText()).includes("Bookmarks, exported from a browser"));
   const [chooser] = await Promise.all([p.waitForEvent("filechooser"), importDialog.getByRole("button", { name: "Choose files…" }).click()]);
-  await chooser.setFiles([importFile]); await wait(1500);
+  await chooser.setFiles([importFile]); await settle(1500);
   check("the review says how many bookmarks are in the file", (await importDialog.locator('[data-testid="import-found"]').innerText()).includes("2 bookmarks found"),
     await importDialog.innerText());
   check("and that the bookmarklet can't be imported", (await importDialog.innerText()).includes("1 entry can’t be read"));
   check("they go to the list it was opened from", (await importDialog.getByRole("button", { name: "Where the bookmarks go: Work links" }).count()) === 1);
-  await importDialog.getByRole("button", { name: "Import 2 items" }).click(); await wait(4000);
+  await importDialog.getByRole("button", { name: "Import 2 items" }).click(); await settle(4000);
   check("done", (await importDialog.locator('[data-testid="import-done"]').innerText()).includes("2 items imported"), await importDialog.innerText());
   check("they're on the server, in the list, with their folders as tags, their note and when they were saved", await waitFor(async () => {
     const work = (await lists(etebase)).find((x) => x.name === "Work links").bookmarks;
@@ -289,11 +289,11 @@ run(async () => {
   }), (await lists(etebase)).find((x) => x.name === "Work links").bookmarks.filter((x) => x.url.includes("imported")));
   await importDialog.getByRole("button", { name: "Import another file" }).click(); await wait(500);
   const [chooser2] = await Promise.all([p.waitForEvent("filechooser"), importDialog.getByRole("button", { name: "Choose files…" }).click()]);
-  await chooser2.setFiles([importFile]); await wait(1500);
-  await importDialog.getByRole("button", { name: "Import 2 items" }).click(); await wait(4000);
+  await chooser2.setFiles([importFile]); await settle(1500);
+  await importDialog.getByRole("button", { name: "Import 2 items" }).click(); await settle(4000);
   check("importing it again skips the links that are there already", (await importDialog.locator('[data-testid="import-done"]').innerText()).includes("0 items imported") &&
     ((await lists(etebase)).find((x) => x.name === "Work links").bookmarks.filter((x) => x.url.includes("imported.example.org")).length === 2));
-  await importDialog.getByRole("button", { name: "Open bookmarks" }).click(); await wait(1500);
+  await importDialog.getByRole("button", { name: "Open bookmarks" }).click(); await settle(1500);
   check("and \"Open bookmarks\" shows them", (await list.innerText()).includes(`Imported two & ${n}`));
 
   // Exporting a list as a browser's bookmark file
@@ -304,25 +304,25 @@ run(async () => {
     exported.includes(`HREF="https://imported.example.org/two-${n}"`) && exported.includes("TAGS=\"recipes,dinner\"") && exported.includes(`Imported two &amp; ${n}`), exported);
 
   // A new bookmark list, from the + of the section, which opens the dialog with "Bookmark list" chosen
-  await sidebar.getByRole("button", { name: "New bookmark list" }).click(); await wait(800);
+  await sidebar.getByRole("button", { name: "New bookmark list" }).click(); await settle(800);
   const newDialog = p.locator('[data-testid="new-collection"] >> visible=true');
   check("the New collection dialog has bookmark lists, chosen from the +", (await newDialog.getByRole("radio", { name: "Bookmark list" }).getAttribute("aria-checked")) === "true");
   await newDialog.locator('input[aria-label="Name"]').fill(`Reading ${n}`);
-  await newDialog.getByRole("button", { name: "Create bookmark list" }).click(); await wait(3000);
+  await newDialog.getByRole("button", { name: "Create bookmark list" }).click(); await settle(3000);
   check("it's made on the server", await waitFor(async () => (await lists(etebase)).some((x) => x.name === `Reading ${n}`)));
   check("and shown, empty", (await side(`Bookmark list Reading ${n}`).getAttribute("aria-selected")) === "true" && (await list.innerText()).includes("No bookmarks in this list yet"));
 
   // Settings → Collections
-  await side("Settings").click(); await wait(1500);
-  await side("Settings: Collections").click(); await wait(3000);
+  await side("Settings").click(); await settle(1500);
+  await side("Settings: Collections").click(); await settle(3000);
   const group = p.locator('[data-testid="collections-bookmarks"] >> visible=true');
   check("Settings → Collections has the bookmark lists, with how many bookmarks are in them", (await group.innerText()).includes("Bookmark lists") &&
     (await group.innerText()).includes("Work links") && (await group.innerText()).includes("3 bookmarks") && (await group.innerText()).includes(`Reading ${n}`), await group.innerText());
 
   // After a reload, from what's stored
-  await p.goto(config.appUrl + "/bookmarks"); await wait(6000);
+  await p.goto(config.appUrl + "/bookmarks"); await settle(6000);
   check("the list that was chosen is still chosen after a reload", (await side(`Bookmark list Reading ${n}`).getAttribute("aria-selected")) === "true");
-  await side("All bookmarks").click(); await wait(1000);
+  await side("All bookmarks").click(); await settle(1000);
   check("the bookmarks are there after a reload", (await list.innerText()).includes(`Spreewald ${n}`) && (await list.innerText()).includes(`Imported one ${n}`));
 
   page.close();

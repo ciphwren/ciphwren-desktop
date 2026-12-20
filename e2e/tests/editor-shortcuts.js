@@ -15,7 +15,7 @@ run(async () => {
   const value = () => textarea.inputValue();
 
   await A.open(name);
-  await A.p.locator('[data-testid="note-viewer"] >> text=make this bold').first().click(); await A.wait(1500);
+  await A.p.locator('[data-testid="note-viewer"] >> text=make this bold').first().click(); await A.settle(1500);
 
   await select(5, 9);
   await A.p.keyboard.press("Control+b"); await A.wait(300);
@@ -53,7 +53,7 @@ run(async () => {
   await A.wait(300);
   check("formatted text is pasted as Markdown", (await value()).endsWith("\n- second line## Pasted\n\nwith **bold** and `code`\n\n> a quote"), JSON.stringify(await value()));
 
-  await A.back(); await A.wait(6000);
+  await A.back(); await A.settle(6000);
   const saved = await api.noteContent("My Notes", name);
   check("it's all saved", saved === "make this `bold`\n- second line## Pasted\n\nwith **bold** and `code`\n\n> a quote", JSON.stringify(saved));
   await A.ctx.close();

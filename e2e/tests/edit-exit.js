@@ -13,28 +13,28 @@ run(async () => {
     await A.p.emulateMedia({ colorScheme: scheme });
     await A.login();
     const inEditor = async () => (await A.p.locator('textarea[aria-label="Content"] >> visible=true').count()) > 0;
-    const edit = async () => { await A.p.locator('[data-testid="note-viewer"] >> text=a note to edit').first().click(); await A.wait(1200); };
+    const edit = async () => { await A.p.locator('[data-testid="note-viewer"] >> text=a note to edit').first().click(); await A.settle(1200); };
 
     await A.open(name);
     await edit();
     check(`${scheme}: clicking the note edits it`, await inEditor());
-    await A.p.keyboard.press("Escape"); await A.wait(1000);
+    await A.p.keyboard.press("Escape"); await A.settle(1000);
     check(`${scheme}: escape ends editing`, !(await inEditor()) && (await A.viewerText()).includes("a note to edit"));
 
     // Deleting from the editor doesn't ask: the note leaves, and Undo brings it back, never deleted
     await edit();
-    await A.btn(/^delete$/i).click(); await A.wait(1500);
+    await A.btn(/^delete$/i).click(); await A.settle(1500);
     check(`${scheme}: delete in the editor shows "Note deleted" with Undo`, await A.p.getByText("Note deleted").locator("visible=true").count() === 1);
     await A.btn(/^undo$/i).click(); await A.wait(9000);
     check(`${scheme}: undo keeps the note, also on the server`, (await api.noteNames()).includes(name));
     await A.open(name);
 
     await edit();
-    await A.p.locator('textarea[aria-label="Content"] >> visible=true').click(); await A.wait(800);
+    await A.p.locator('textarea[aria-label="Content"] >> visible=true').click(); await A.settle(800);
     check(`${scheme}: a click in the note keeps editing`, await inEditor());
     // Around the sheet: just left of it
     const sheet = await A.p.locator('textarea[aria-label="Content"] >> visible=true').boundingBox();
-    await A.p.mouse.click(sheet.x - 45, sheet.y + 100); await A.wait(1000);
+    await A.p.mouse.click(sheet.x - 45, sheet.y + 100); await A.settle(1000);
     check(`${scheme}: a click around the note ends editing`, !(await inEditor()));
 
     // Moving it to another notebook says so, readably

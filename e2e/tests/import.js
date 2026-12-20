@@ -44,7 +44,7 @@ run(async () => {
   const A = await session(b, "A");
   await A.login();
   const importZip = async () => {
-    await A.p.goto(config.appUrl + "/settings"); await A.wait(5000);
+    await A.p.goto(config.appUrl + "/settings"); await A.settle(5000);
     const [chooser] = await Promise.all([
       A.p.waitForEvent("filechooser", { timeout: 15000 }),
       A.p.getByText("Import Notes", { exact: true }).locator("visible=true").first().click(),
@@ -78,7 +78,7 @@ run(async () => {
   check("and the notebooks have them once", Object.keys(await serverNotes(first)).length === 2 && Object.keys(await serverNotes(second)).length === 1);
 
   // The app shows them
-  await A.p.goto(config.appUrl + "/notes"); await A.wait(6000);
+  await A.p.goto(config.appUrl + "/notes"); await A.settle(6000);
   await A.open(`One ${n}`);
   check("an imported note opens and shows its text", (await A.viewerText()).includes("The first imported note"));
   await b.close();

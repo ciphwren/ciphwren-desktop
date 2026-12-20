@@ -29,7 +29,7 @@ run(async () => {
 
   const b = await launch();
   const A = await session(b, "A", { width: 1400, height: 900 });
-  const { p, wait } = A;
+  const { p, wait, settle } = A;
   const sidebar = p.locator('[data-testid="sidebar"] >> visible=true');
   const sideRow = (label) => sidebar.getByRole("button", { name: label, exact: true });
   const entry = () => p.getByRole("button", { name: /^Possible duplicates/ }).locator("visible=true");
@@ -60,30 +60,30 @@ run(async () => {
       items[newer.uid].content.includes("+30 210");
   };
 
-  await sideRow("Contacts").click(); await wait(2000);
+  await sideRow("Contacts").click(); await settle(2000);
   await A.sync();
   await waitFor(async () => await entry().count() === 1, 15);
-  await entry().first().click(); await wait(2500);
+  await entry().first().click(); await settle(2500);
   check("both people are suggested", await groups.count() === 2, await A.text());
 
   // Merge, then Undo
-  await groupOf(`Ana Lima ${n}`).getByRole("button", { name: "Merge", exact: true }).click(); await wait(1000);
+  await groupOf(`Ana Lima ${n}`).getByRole("button", { name: "Merge", exact: true }).click(); await settle(1000);
   check("after Merge an Undo bar shows", await undo.count() === 1 && (await A.text()).includes("2 contacts merged"), await A.text());
   check("and the group is shown as merged", await groupOf(`Ana Lima ${n}`).count() === 0 && await groups.count() === 1, await A.text());
-  await sideRow("Contacts").click(); await wait(1000);
+  await sideRow("Contacts").click(); await settle(1000);
   check("the contacts list shows the person once", await p.getByRole("button", { name: `Contact Ana Lima ${n}` }).locator("visible=true").count() === 1,
     await A.text());
   check("nothing is written yet", await unchanged([...ana, ...bob]));
-  await undo.click(); await wait(1000);
+  await undo.click(); await settle(1000);
   check("Undo shows both contacts again", await p.getByRole("button", { name: `Contact Ana Lima ${n}` }).locator("visible=true").count() === 2,
     await A.text());
-  await entry().first().click(); await wait(1500);
+  await entry().first().click(); await settle(1500);
   check("and the group again", await groupOf(`Ana Lima ${n}`).count() === 1 && await groups.count() === 2, await A.text());
   await sleep(10000);
   check("after Undo the server items stay as they were", await unchanged([...ana, ...bob]), JSON.stringify(await serverItems(etebase, col), null, 1));
 
   // Merge one group and then the other: the first is written at once, the second waits
-  await groupOf(`Ana Lima ${n}`).getByRole("button", { name: "Merge", exact: true }).click(); await wait(1000);
+  await groupOf(`Ana Lima ${n}`).getByRole("button", { name: "Merge", exact: true }).click(); await settle(1000);
   check("nothing is written while the bar shows", await unchanged([...ana, ...bob]));
   await groupOf(`Bob Reis ${n}`).getByRole("button", { name: "Merge", exact: true }).click();
   check("merging another group writes the waiting merge first", await waitFor(() => mergedOnServer(ana), 5),
@@ -94,7 +94,7 @@ run(async () => {
   // Without Undo, it's written when the bar goes away
   check("the bar goes away after 8 seconds", await waitFor(async () => await undo.count() === 0, 12), await A.text());
   check("and the merge is written then", await waitFor(() => mergedOnServer(bob), 15), JSON.stringify(await serverItems(etebase, col), null, 1));
-  await sideRow("Contacts").click(); await wait(1500);
+  await sideRow("Contacts").click(); await settle(1500);
   check("each merged person is listed once", await p.getByRole("button", { name: `Contact Bob Reis ${n}` }).locator("visible=true").count() === 1 &&
     await p.getByRole("button", { name: `Contact Ana Lima ${n}` }).locator("visible=true").count() === 1, await A.text());
 
