@@ -16,13 +16,13 @@
     "@expo-google-fonts/inter": "^0.4.3",
     "@expo/vector-icons": "^15.0.2",
     "@react-native-community/netinfo": "12.1.2",
-    "@react-navigation/drawer": "^7.14.6",
+    "@react-navigation/drawer": "^7.14.7",
     "@react-navigation/native": "^7.0.0",
-    "@react-navigation/stack": "^7.12.3",
+    "@react-navigation/stack": "^7.12.4",
     "color": "^5.0.3",
     "date-fns": "^4.0.0",
     "etebase": "https://github.com/ciphwren/etebase-js/releases/download/v0.44.4/ciphwren-etebase-0.44.4.tgz",
-    "expo": "~59.0.2",
+    "expo": "~59.0.3",
     "expo-file-system": "~59.0.3",
     "expo-font": "~59.0.1",
     "expo-secure-store": "~59.0.1",
@@ -78,7 +78,7 @@
     "eslint-plugin-react": "^7.37.5",
     "globals": "^17.15.0",
     "typescript": "npm:@typescript/typescript6@^6.0.2",
-    "typescript-eslint": "^8.75.0"
+    "typescript-eslint": "^8.76.0"
   },
   "overrides": {
     "react-native-markdown-display": {
