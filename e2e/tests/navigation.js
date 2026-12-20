@@ -21,10 +21,10 @@ run(async () => {
     const w = await where();
     check(label, w.path === path && w.back === backShown && w.menu === !backShown, w);
   };
-  const back = async () => { await A.dismiss(); await A.p.getByRole("button", { name: /^back$/i }).locator("visible=true").last().click(); await A.wait(1500); };
+  const back = async () => { await A.dismiss(); await A.p.getByRole("button", { name: /^back$/i }).locator("visible=true").last().click(); await A.settle(1500); };
   // The actions of the screens are buttons in their bars
   const menu = async (item) => {
-    await A.p.getByRole("button", { name: item, exact: true }).locator("visible=true").last().click(); await A.wait(1500);
+    await A.p.getByRole("button", { name: item, exact: true }).locator("visible=true").last().click(); await A.settle(1500);
   };
 
   await at("home has the menu button, no back button", "/notes", false);
@@ -48,13 +48,13 @@ run(async () => {
   await A.open(note);
   const notePath = new URL(A.p.url()).pathname;
   for (const old of ["properties", "move"]) {
-    await A.p.goto(config.appUrl + notePath + "/" + old); await A.wait(6000);
+    await A.p.goto(config.appUrl + notePath + "/" + old); await A.settle(6000);
     await at(`the old address of the ${old} opens the note`, "/notebook/ID/note/ID", true);
     check(`showing it (${old})`, (await A.viewerText()).includes("for the navigation test"));
   }
   await back(); await at("back: home", "/notes", false);
 
-  await A.p.goto(config.appUrl + "/settings/about"); await A.wait(6000); await at("About loaded directly", "/settings/about", true);
+  await A.p.goto(config.appUrl + "/settings/about"); await A.settle(6000); await at("About loaded directly", "/settings/about", true);
   check("About names the app Ciphwren Desktop", /Ciphwren Desktop \S/.test(await A.text()) && !(await A.text()).includes("EteSync"), (await A.text()).slice(0, 200));
   await back(); await at("back: Settings", "/settings", true);
   await back(); await at("back: home", "/notes", false);
@@ -62,11 +62,11 @@ run(async () => {
   // A new notebook is made in the dialog of new collections, over the notebooks, and then its notes
   // are shown
   await A.tab("Notebooks");
-  await A.btn(/^new$/i).click(); await A.wait(1000);
+  await A.btn(/^new$/i).click(); await A.settle(1000);
   const dialog = A.p.locator('[data-testid="new-collection"] >> visible=true');
   check("new opens the dialog, over the notebooks", (await dialog.count() === 1) && ((await where()).path === "/notebooks"), await where());
   await dialog.locator('input[aria-label="Name"]').fill("Nav " + n);
-  await dialog.getByRole("button", { name: "Create notebook", exact: true }).click(); await A.wait(4000);
+  await dialog.getByRole("button", { name: "Create notebook", exact: true }).click(); await A.settle(4000);
   await at("the new notebook's notes", "/notes", false);
   check("they're the new notebook's", await A.has("Nav " + n), (await A.text()).slice(0, 300));
 
@@ -90,8 +90,8 @@ run(async () => {
   check("which show it", await A.p.locator('input[aria-label="Name"] >> visible=true').inputValue() === "Nav " + n);
   await back(); await at("back: manage", "/notebook/ID/manage", true);
   await menu("Edit");
-  await A.p.getByRole("button", { name: "Delete notebook…", exact: true }).locator("visible=true").last().click(); await A.wait(800);
-  await A.p.getByRole("button", { name: "Delete", exact: true }).locator("visible=true").last().click(); await A.wait(3000);
+  await A.p.getByRole("button", { name: "Delete notebook…", exact: true }).locator("visible=true").last().click(); await A.settle(800);
+  await A.p.getByRole("button", { name: "Delete", exact: true }).locator("visible=true").last().click(); await A.settle(3000);
   await at("deleted: back to the notebooks, before its screens", "/notebooks", false);
   const t = await A.text();
   check("they're listed, without the deleted one", t.includes("My Notes") && !t.includes("Nav " + n), t.slice(0, 300));

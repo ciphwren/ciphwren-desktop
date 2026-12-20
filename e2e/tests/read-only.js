@@ -50,7 +50,7 @@ run(async () => {
   check("the app says the server doesn't take changes", await waitFor(async () => await dialogs() === 1), await A.text());
   check("with the server's reason", await A.has("This account can't be changed at the moment."), await A.text());
   check("and no other error", !(await errors()), await A.text());
-  await A.btn(/^ok$/i).click(); await A.wait(1000);
+  await A.btn(/^ok$/i).click(); await A.settle(1000);
   check("OK closes it", await dialogs() === 0);
 
   for (let i = 1; i <= 3; i++) {
@@ -70,9 +70,9 @@ run(async () => {
   check("still without saying it again", (await dialogs() === 0) && !(await errors()), await A.text());
 
   // Opened again, it's said once more, and everything can be exported
-  await A.p.goto(config.appUrl + "/settings"); await A.wait(6000);
+  await A.p.goto(config.appUrl + "/settings"); await A.settle(6000);
   check("opening the app again says it once", await waitFor(async () => await dialogs() === 1), await A.text());
-  await A.btn(/^ok$/i).click(); await A.wait(1000);
+  await A.btn(/^ok$/i).click(); await A.settle(1000);
   const [download] = await Promise.all([
     A.p.waitForEvent("download", { timeout: 30000 }),
     A.p.getByText("Export Notes", { exact: true }).locator("visible=true").first().click(),
@@ -85,7 +85,7 @@ run(async () => {
 
   // Once the server takes changes again, the waiting note is uploaded
   await setReadOnly(false);
-  await A.p.goto(config.appUrl + "/notes"); await A.wait(4000);
+  await A.p.goto(config.appUrl + "/notes"); await A.settle(4000);
   check("then the note is uploaded", await waitFor(async () => (await api.noteNames()).includes(waiting)), await api.noteNames());
   const etebase = await api.login();
   const uploaded = (await api.items(etebase, await api.notebook(etebase, "My Notes"))).find((x) => !x.isDeleted && x.getMeta().name === waiting);

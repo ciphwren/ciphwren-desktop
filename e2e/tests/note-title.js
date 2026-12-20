@@ -41,7 +41,7 @@ run(async () => {
 
     // A new note opens right away, in the editor, with the cursor in the title
     await A.dismiss();
-    await A.p.getByRole("button", { name: /^new( note)?$/i }).locator("visible=true").first().click(); await A.wait(2500);
+    await A.p.getByRole("button", { name: /^new( note)?$/i }).locator("visible=true").first().click(); await A.settle(2500);
     check(`${tag}: "new" opens the note itself`, path() === "/notebook/ID/note/ID", path());
     check(`${tag}: in the editor, with the title being typed in`, await title.count() === 1 && await A.vis("textarea").count() === 1 &&
       await A.p.evaluate(() => document.activeElement?.getAttribute("aria-label")) === "Title");
@@ -52,14 +52,14 @@ run(async () => {
     await title.fill("Groceries " + n); await title.press("Enter"); await A.wait(300);
     check(`${tag}: enter in the title goes on to the content`, await A.p.evaluate(() => document.activeElement?.tagName) === "TEXTAREA");
     await A.p.keyboard.type("milk and bread"); await A.wait(5000);
-    await A.back(); await A.wait(6000);
+    await A.back(); await A.settle(6000);
     let saved = await notes();
     check(`${tag}: the new note is saved with its title and content`, saved[first]["Groceries " + n] === "milk and bread", saved);
 
     // Without a title it's named after its first line
     await A.createNote(undefined, first);
     await (await A.editor()).fill("# Ideas for " + n + "\n\nmore text"); await A.wait(5000);
-    await A.back(); await A.wait(6000);
+    await A.back(); await A.settle(6000);
     saved = await notes();
     check(`${tag}: a note without a title is named after its first line`, saved[first]["Ideas for " + n] === "# Ideas for " + n + "\n\nmore text", Object.keys(saved[first]));
 
@@ -72,9 +72,9 @@ run(async () => {
     await (await A.editor());
     check(`${tag}: in the editor the title can be changed`, (await title.inputValue()) === "Existing " + n);
     await title.fill("Renamed " + n); await A.wait(5000);
-    await A.btn(/^view mode$/i).click(); await A.wait(1000);
+    await A.btn(/^view mode$/i).click(); await A.settle(1000);
     check(`${tag}: the new title is shown`, await A.p.getByText("Renamed " + n, { exact: true }).locator("visible=true").count() > 0);
-    await A.back(); await A.wait(6000);
+    await A.back(); await A.settle(6000);
     saved = await notes();
     check(`${tag}: and saved, with the content as it was`, saved[first]["Renamed " + n] === "an existing note" && !("Existing " + n in saved[first]), Object.keys(saved[first]));
 
@@ -86,7 +86,7 @@ run(async () => {
     await A.chooseNotebook(second);
     check(`${tag}: choosing another notebook moves the note there`, (await A.notebookOfNote()) === second && new URL(A.p.url()).pathname !== before);
     check(`${tag}: and stays in the editor, with what was typed`, (await A.vis("textarea").inputValue()) === "an existing note, moved");
-    await A.back(); await A.wait(6000);
+    await A.back(); await A.settle(6000);
     saved = await notes();
     check(`${tag}: on the server it's in the other notebook only, with the change`,
       saved[second]["Renamed " + n] === "an existing note, moved" && !("Renamed " + n in saved[first]), saved);

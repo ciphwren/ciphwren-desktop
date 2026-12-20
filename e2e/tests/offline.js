@@ -4,7 +4,7 @@ run(async () => {
   const b = await launch();
   const A = await session(b, "A");
   await A.login();
-  await A.ctx.setOffline(true); await A.wait(1000);
+  await A.ctx.setOffline(true); await A.settle(1000);
   const name = "Offline note " + unique();
   await A.createNote(name);
   check("a new note opens in the editor", /\/note\//.test(A.p.url()), A.p.url());

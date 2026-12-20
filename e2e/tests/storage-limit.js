@@ -43,7 +43,7 @@ run(async () => {
   check("more than localStorage would hold", first.size > 5300000, first.size);
 
   await A.ctx.route(config.serverUrl.replace(/\/$/, "") + "/**", (route) => route.abort());
-  await A.p.reload(); await A.wait(8000);
+  await A.p.reload(); await A.settle(8000);
   check("after a reload, still logged in", new URL(A.p.url()).pathname !== "/login", A.p.url());
   const after = await saved();
   check("and all of them are still there", after.contacts === count, after);

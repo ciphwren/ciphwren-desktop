@@ -38,10 +38,10 @@ run(async () => {
   await A.home(); await A.openNotebook(second);
   await A.open("Gone " + n);
   // (it's deleted when the message with Undo goes away)
-  await A.btn(/^delete$/i).click(); await A.wait(14000);
+  await A.btn(/^delete$/i).click(); await A.settle(14000);
   check("the note was deleted on the server", (await api.noteNames()).includes("DELETED:Gone " + n));
 
-  await A.p.goto(config.appUrl + "/settings"); await A.wait(6000);
+  await A.p.goto(config.appUrl + "/settings"); await A.settle(6000);
   const [download] = await Promise.all([
     A.p.waitForEvent("download", { timeout: 30000 }),
     A.p.getByText("Export Notes", { exact: true }).locator("visible=true").first().click(),

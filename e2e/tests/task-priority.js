@@ -26,7 +26,7 @@ run(async () => {
   const { username, password, etebase } = await newAccount("desktop-prio");
   const b = await launch();
   const A = await session(b, "A", { width: 1440, height: 900 });
-  const { p, vis, wait } = A;
+  const { p, vis, wait, settle } = A;
   await A.login({ username, password });
   await A.finish();
 
@@ -40,7 +40,7 @@ run(async () => {
       "END:VTODO", "END:VCALENDAR", ""].join("\r\n");
     await itemMgr.batch([await itemMgr.create({ name: uid, mtime: Date.now() }, content)]);
   }
-  await p.reload(); await wait(5000);
+  await p.reload(); await settle(5000);
   await p.keyboard.press("Alt+2"); await wait(3000);
   const group = (title) => p.locator(`[data-testid="group-${title}"] >> visible=true`);
   const groupText = async (title) => (await group(title).count()) ? group(title).innerText() : "";
@@ -55,18 +55,18 @@ run(async () => {
   check("a new task's !medium is its priority on the server, not in its title", !!fixTap && fixTap.includes("PRIORITY:5") && !fixTap.includes("!"), fixTap);
 
   // The details' Priority buttons
-  await p.getByRole("button", { name: `Task Plain ${n}` }).click(); await wait(1500);
+  await p.getByRole("button", { name: `Task Plain ${n}` }).click(); await settle(1500);
   const details = p.locator('[data-testid="task-details"] >> visible=true');
-  await details.getByRole("radio", { name: "Low" }).click(); await wait(2000);
+  await details.getByRole("radio", { name: "Low" }).click(); await settle(2000);
   check("choosing Low in the details saves PRIORITY:9", await waitFor(async () => (await taskOf(etebase, `Plain ${n}`)).includes("PRIORITY:9")));
   check("and the row shows it", /Plain \d+[\s\S]*Low/.test(await groupText("Today")), await groupText("Today"));
   check("another app's PRIORITY:2 is left as it is", (await taskOf(etebase, `Urgent ${n}`)).includes("PRIORITY:2"));
 
   // Grouped by priority, and filtered
-  await p.getByRole("radio", { name: "Priority" }).click(); await wait(1000);
+  await p.getByRole("radio", { name: "Priority" }).click(); await settle(1000);
   check("grouped by priority", (await groupText("High")).includes(`Urgent ${n}`) && (await groupText("Medium")).includes(`Fix tap ${n}`) &&
     (await groupText("Low")).includes(`Plain ${n}`) && (await group("Today").count()) === 0, await A.text());
-  await p.getByRole("button", { name: /^High priority/ }).click(); await wait(1000);
+  await p.getByRole("button", { name: /^High priority/ }).click(); await settle(1000);
   const note = p.locator('[data-testid="tasks-filter-note"] >> visible=true');
   check("the High filter shows only the high one", (await p.getByRole("button", { name: `Task Fix tap ${n}` }).count()) === 0 &&
     (await p.getByRole("button", { name: `Task Urgent ${n}` }).count()) === 1, await A.text());
@@ -74,17 +74,17 @@ run(async () => {
 
   // Each list remembers its own
   const sidebar = p.locator('[data-testid="sidebar"] >> visible=true');
-  await sidebar.getByRole("button", { name: "List My Tasks", exact: true }).click(); await wait(1500);
+  await sidebar.getByRole("button", { name: "List My Tasks", exact: true }).click(); await settle(1500);
   check("another list shows all of them by due date", (await note.count()) === 0 && (await group("Today").count()) === 1, await A.text());
-  await sidebar.getByRole("button", { name: "All tasks", exact: true }).click(); await wait(1500);
+  await sidebar.getByRole("button", { name: "All tasks", exact: true }).click(); await settle(1500);
   check("and going back, the first one is as it was", (await note.count()) === 1 && (await group("High").count()) === 1, await A.text());
-  await p.reload(); await wait(5000);
+  await p.reload(); await settle(5000);
   check("also after a reload", (await note.count()) === 1 && (await group("High").count()) === 1, await A.text());
-  await p.getByRole("button", { name: "Clear" }).click(); await wait(1000);
-  await p.getByRole("radio", { name: "Due date" }).click(); await wait(1000);
+  await p.getByRole("button", { name: "Clear" }).click(); await settle(1000);
+  await p.getByRole("radio", { name: "Due date" }).click(); await settle(1000);
 
   // Done, and undone
-  await p.getByRole("checkbox", { name: `Done: Fix tap ${n}` }).click(); await wait(1500);
+  await p.getByRole("checkbox", { name: `Done: Fix tap ${n}` }).click(); await settle(1500);
   check("a done task says so, with an Undo", await A.has(`“Fix tap ${n}” completed`), await A.text());
   check("it's done on the server", await waitFor(async () => (await taskOf(etebase, `Fix tap ${n}`)).includes("STATUS:COMPLETED")));
   check("and folded away at the bottom", (await groupText("Completed")).includes("1 completed task hidden") &&
@@ -95,14 +95,14 @@ run(async () => {
     return c.includes("STATUS:NEEDS-ACTION") && !/\r\nCOMPLETED:/.test(c);
   }));
   check("back in its group", (await groupText("No date")).includes(`Fix tap ${n}`), await A.text());
-  await p.getByRole("checkbox", { name: `Done: Fix tap ${n}` }).click(); await wait(1500);
-  await group("Completed").getByRole("checkbox", { name: "Show completed" }).click(); await wait(800);
+  await p.getByRole("checkbox", { name: `Done: Fix tap ${n}` }).click(); await settle(1500);
+  await group("Completed").getByRole("checkbox", { name: "Show completed" }).click(); await settle(800);
   check("Show completed shows the done ones", (await groupText("Completed")).includes(`Fix tap ${n}`), await groupText("Completed"));
 
   // Deleting the done ones
-  await group("Completed").getByRole("button", { name: "Delete completed" }).click(); await wait(800);
+  await group("Completed").getByRole("button", { name: "Delete completed" }).click(); await settle(800);
   check("Delete completed asks first", await A.has("Delete the completed task in All tasks?"), await A.text());
-  await p.getByRole("button", { name: "Delete", exact: true }).click(); await wait(2000);
+  await p.getByRole("button", { name: "Delete", exact: true }).click(); await settle(2000);
   check("and deletes the done ones from the server, not the others", await waitFor(async () => {
     const c = await contents(etebase);
     return !c.some((x) => x.includes(`SUMMARY:Fix tap ${n}`)) && c.some((x) => x.includes(`SUMMARY:Plain ${n}`)) && c.some((x) => x.includes(`SUMMARY:Urgent ${n}`));

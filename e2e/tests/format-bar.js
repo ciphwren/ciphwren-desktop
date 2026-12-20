@@ -24,18 +24,18 @@ run(async () => {
     // Selecting text doesn't open the editor
     const paragraph = A.p.locator('[data-testid="note-viewer"] >> text=second line').first();
     await paragraph.selectText(); await A.wait(300);
-    await paragraph.click({ clickCount: 3 }); await A.wait(800);
+    await paragraph.click({ clickCount: 3 }); await A.settle(800);
     check(`${tag}: selecting text stays in the viewer`, !(await inEditor()));
 
     // Neither does ticking a checkbox, which changes the note
     const checkbox = A.p.locator('[data-testid="note-viewer"] [role="checkbox"] >> visible=true').first();
-    await checkbox.click(); await A.wait(1500);
+    await checkbox.click(); await A.settle(1500);
     check(`${tag}: ticking a checkbox stays in the viewer`, !(await inEditor()));
     check(`${tag}: and ticks it`, (await checkbox.getAttribute("aria-checked")) === "true");
 
     // A click does
     await A.p.evaluate(() => window.getSelection()?.removeAllRanges());
-    await A.p.locator('[data-testid="note-viewer"] >> text=make this bold').first().click(); await A.wait(1500);
+    await A.p.locator('[data-testid="note-viewer"] >> text=make this bold').first().click(); await A.settle(1500);
     check(`${tag}: clicking the note opens the editor`, await inEditor());
     check(`${tag}: with the formatting bar`, await A.p.getByRole("toolbar", { name: "Formatting" }).locator("visible=true").count() === 1);
     check(`${tag}: and the cursor in the note`, await A.p.evaluate(() => document.activeElement?.getAttribute("aria-label")) === "Content");
@@ -67,7 +67,7 @@ run(async () => {
     check(`${tag}: strikethrough of a whole line goes around its text`, (await textarea.inputValue()).includes("\n- [ ] ~~second line~~\n"), await textarea.inputValue());
 
     // Shown formatted in the viewer
-    await A.btn(/^view mode$/i).click(); await A.wait(1000);
+    await A.btn(/^view mode$/i).click(); await A.settle(1000);
     check(`${tag}: the viewer shows the heading and the tasks`, await A.p.locator('[data-testid="note-viewer"] [role="checkbox"] >> visible=true').count() === 2 &&
       (await A.viewerText()).includes("make this bold"));
     const decoration = await A.p.locator('[data-testid="note-viewer"] >> text=second line').first()
@@ -75,7 +75,7 @@ run(async () => {
     check(`${tag}: and the struck line struck through`, decoration.includes("line-through"), decoration);
 
     // Leaving the note uploads it
-    await A.back(); await A.wait(6000);
+    await A.back(); await A.settle(6000);
     const saved = await server();
     check(`${tag}: the ticked task and the formatting are saved to the server`, saved === "# make _this_ bold\n- [ ] ~~second line~~\n- [x] a task", JSON.stringify(saved));
 

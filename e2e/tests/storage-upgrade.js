@@ -13,7 +13,7 @@ run(async () => {
   await A.createNote(name, "My Notes");
   await (await A.editor()).fill("written before the upgrade");
   await A.wait(300);
-  await A.back(); await A.wait(2000);
+  await A.back(); await A.settle(2000);
   check("the note waits to be uploaded", (await A.syncLabel()).includes("1 not uploaded"), await A.syncLabel());
 
   // Away from the app (to an empty page of the same site, so the app can't save anything meanwhile),
@@ -28,7 +28,7 @@ run(async () => {
   check("the old install has its session, cache and waiting change in localStorage",
     ["persist:credentials", "persist:sync", "persist:cache"].every((k) => keys.includes(k)), keys);
 
-  await A.p.goto(config.appUrl + "/notes"); await A.wait(7000);
+  await A.p.goto(config.appUrl + "/notes"); await A.settle(7000);
   check("the new version starts logged in", new URL(A.p.url()).pathname !== "/login", A.p.url());
   check("with the note", await A.listed(name));
   check("still waiting to be uploaded", (await A.syncLabel()).includes("1 not uploaded"), await A.syncLabel());
@@ -38,7 +38,7 @@ run(async () => {
   check("it's all in IndexedDB", keys.every((k) => moved.includes(k)), moved);
 
   await A.ctx.unroute(server);
-  await A.sync(); await A.wait(3000);
+  await A.sync(); await A.settle(3000);
   check("once the server is back, the note is uploaded", (await A.syncLabel()) === "Sync", await A.syncLabel());
   const content = await api.noteContent("My Notes", name);
   check("with its content", content === "written before the upgrade", content);

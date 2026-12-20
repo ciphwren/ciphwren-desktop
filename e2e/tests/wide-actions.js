@@ -21,29 +21,29 @@ run(async () => {
   const order = async () => (await cards()).filter((x) => x.endsWith(" " + n));
 
   // The list of notes
-  await sidebar.getByRole("button", { name: "Notebook " + notebook, exact: true }).click(); await A.wait(2500);
+  await sidebar.getByRole("button", { name: "Notebook " + notebook, exact: true }).click(); await A.settle(2500);
   check("the list has no menu", await noMenu());
   check("it has the sync and sort buttons and the one to manage the notebook",
     await bar("Sync").count() === 1 && await bar(/^Sorted by /).count() === 1 && await bar("Manage Notebook").count() === 1);
   const sort = bar(/^Sorted by /);
   const firstOrder = await order();
   const firstTitle = await sort.getAttribute("aria-label");
-  await sort.click(); await A.wait(1500);
+  await sort.click(); await A.settle(1500);
   const secondOrder = await order();
   check("the sort button switches the order", (await sort.getAttribute("aria-label")) !== firstTitle &&
     JSON.stringify(secondOrder) === JSON.stringify([...firstOrder].reverse()), [firstTitle, firstOrder, secondOrder]);
   const byName = (await sort.getAttribute("aria-label")).startsWith("Sorted by name") ? secondOrder : firstOrder;
   check("by name: alphabetical", JSON.stringify(byName) === JSON.stringify(["Apple " + n, "Zebra " + n]), byName);
-  await sort.hover(); await A.wait(1200);
+  await sort.hover(); await A.settle(1200);
   check("the buttons say what they do when hovered", await A.p.getByText(/^Sorted by /).locator("visible=true").count() > 0);
 
   // Managing the notebook
-  await bar("Manage Notebook").click(); await A.wait(2000);
+  await bar("Manage Notebook").click(); await A.settle(2000);
   check("manage notebook: no menu, edit and members buttons", await noMenu() && await bar("Edit").count() === 1 && await bar("Members").count() === 1);
-  await bar("Members").click(); await A.wait(2000);
+  await bar("Members").click(); await A.settle(2000);
   check("members opens the members", path() === "/notebook/ID/members", path());
   await A.back();
-  await bar("Edit").click(); await A.wait(2000);
+  await bar("Edit").click(); await A.settle(2000);
   check("edit opens the notebook in the collections", path() === "/settings/collections", path());
   await A.back(); await A.back();
 
@@ -57,20 +57,20 @@ run(async () => {
   check("save is off while there's nothing to save", await bar("Save").isDisabled());
   await (await A.editor()).fill("added first, changed"); await A.wait(300);
   check("and on once the note was changed", !(await bar("Save").isDisabled()));
-  await bar("Save").click(); await A.wait(5000);
+  await bar("Save").click(); await A.settle(5000);
   const saved = await api.noteContent(notebook, "Apple " + n);
   check("save saves it to the server", saved === "added first, changed", saved);
   // (it's deleted when the message with Undo goes away)
-  await bar("Delete").click(); await A.wait(13000);
+  await bar("Delete").click(); await A.settle(13000);
   check("delete deletes the note", (await api.noteNames()).includes("DELETED:Apple " + n), (await api.noteNames()).filter((x) => x.endsWith("Apple " + n)));
   check("and goes back to the list", path() === "/notes", path());
 
   // Narrow screens too (the note is opened by its address, as the list is long)
-  await A.p.locator(`[data-testid="notes-column"] a[href*="/note/"] [aria-label="Zebra ${n}"] >> visible=true`).first().click(); await A.wait(2000);
+  await A.p.locator(`[data-testid="notes-column"] a[href*="/note/"] [aria-label="Zebra ${n}"] >> visible=true`).first().click(); await A.settle(2000);
   const zebra = new URL(A.p.url()).pathname;
   const narrow = await session(b, "narrow");
   await narrow.login();
-  await narrow.p.goto(config.appUrl + zebra); await narrow.wait(6000);
+  await narrow.p.goto(config.appUrl + zebra); await narrow.settle(6000);
   check("a narrow screen has the buttons in the bar too, without a menu", await narrow.p.getByRole("button", { name: "Menu", exact: true }).locator("visible=true").count() === 0 &&
     await narrow.p.getByRole("button", { name: "Delete", exact: true }).locator("visible=true").count() === 1);
   await b.close();

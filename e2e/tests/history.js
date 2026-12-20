@@ -63,7 +63,7 @@ run(async () => {
 
   const b = await launch();
   const A = await session(b, "A", { width: 1440, height: 900 });
-  const { p, vis, btn, wait } = A;
+  const { p, vis, btn, wait, settle } = A;
   const sidebar = p.locator('[data-testid="sidebar"] >> visible=true');
   const sideRow = (label) => sidebar.getByRole("button", { name: label, exact: true });
   const versionRow = (i) => p.getByRole("button", { name: /^Version of / }).locator("visible=true").nth(i);
@@ -83,34 +83,34 @@ run(async () => {
   check("the server has the versions", (await serverItem(etebase, notes, noteUid)).versions === 3 &&
     (await serverItem(etebase, notes, single)).versions === 1);
 
-  await btn(/^sync$/i).click(); await wait(5000);
+  await btn(/^sync$/i).click(); await settle(5000);
   await A.open(`Q4 plan ${n}`);
-  await btn(/^history$/i).click(); await wait(4000);
+  await btn(/^history$/i).click(); await settle(4000);
   check("the history lists the versions, newest first, the first as the current one", (await p.getByRole("button", { name: /^Version of / }).locator("visible=true").count() === 3) &&
     (await versionRow(0).getAttribute("aria-label")).endsWith("Current") && (await versionRow(2).getAttribute("aria-label")).endsWith("Earlier version"), await A.text());
   check("the current version shows its title change", (await shown()).includes(`Q4 plan ${n}`) && (await shown()).includes(`was Plan ${n}`) &&
     (await shown()).includes("This is the current version"), await shown());
-  await versionRow(1).click(); await wait(800);
+  await versionRow(1).click(); await settle(800);
   const second_ = await shown();
   check("an earlier version shows the lines added and removed since the one before it", second_.includes("Added: Kickoff with design, eng and support.") &&
     second_.includes("Removed: Kickoff with design and eng.") && second_.includes("Added: • Cut response times") && second_.includes("+ 2 added") && second_.includes("− 1 removed"), second_);
-  await versionRow(2).click(); await wait(800);
+  await versionRow(2).click(); await settle(800);
   check("the first version has nothing to compare with", (await shown()).includes("First version") && !(await shown()).includes("Added:"), await shown());
 
   // Bringing back the first version: a new version, with the first one's title and content
-  await btn(/^restore this version$/i).click(); await wait(800);
+  await btn(/^restore this version$/i).click(); await settle(800);
   const dialog = p.locator('[data-testid="restore-dialog"] >> visible=true');
   check("restoring asks first", (await dialog.count() === 1) && (await dialog.innerText()).includes("saved as a new version"));
-  await dialog.getByRole("button", { name: "Restore", exact: true }).click(); await wait(3000);
+  await dialog.getByRole("button", { name: "Restore", exact: true }).click(); await settle(3000);
   check("the restored version is the note's content and title on the server, as a fourth version", await waitForItem(etebase, notes, noteUid, (x) =>
     (x.name === first.name) && (x.content === first.content) && (x.versions === 4)), JSON.stringify(last));
   check("and the note shows it", await A.has("Kickoff with design and eng.") && !(await A.has("Cut response times")), await A.text());
 
   // A note with only one version
   await A.open(`Ideas ${n}`);
-  await btn(/^history$/i).click(); await wait(4000);
+  await btn(/^history$/i).click(); await settle(4000);
   check("a note with one version says so", (await shown()).includes("This is the only version so far"), await shown());
-  await btn(/^back$/i).click(); await wait(1500);
+  await btn(/^back$/i).click(); await settle(1500);
 
   // An event whose place changed
   const calendar = await collectionOf(etebase, types.calendar);
@@ -119,29 +119,29 @@ run(async () => {
     { name: eventUid, content: ics(eventUid, `Lunch ${n}`, "Room 2") },
     { name: eventUid, content: ics(eventUid, `Lunch ${n}`, "Main room") },
   ]);
-  await sideRow("Calendar").click(); await wait(3000);
-  await btn(/^sync$/i).click(); await wait(5000);
-  await btn(/^week view$/i).click(); await wait(1500);
-  await p.locator('[data-testid="time-grid"] >> visible=true').getByRole("button", { name: `Event Lunch ${n}`, exact: true }).click(); await wait(800);
-  await p.locator('[data-testid="event-details"] >> visible=true').getByRole("button", { name: "History" }).click(); await wait(4000);
+  await sideRow("Calendar").click(); await settle(3000);
+  await btn(/^sync$/i).click(); await settle(5000);
+  await btn(/^week view$/i).click(); await settle(1500);
+  await p.locator('[data-testid="time-grid"] >> visible=true').getByRole("button", { name: `Event Lunch ${n}`, exact: true }).click(); await settle(800);
+  await p.locator('[data-testid="event-details"] >> visible=true').getByRole("button", { name: "History" }).click(); await settle(4000);
   const event = await shown();
   check("the history of an event shows the field that changed, and what it was", event.includes("Location") && event.includes("Changed") &&
     event.includes("Main room") && event.includes("was Room 2") && event.includes("± 1 changed"), event);
-  await versionRow(1).click(); await wait(800);
-  await btn(/^restore this version$/i).click(); await wait(800);
-  await dialog.getByRole("button", { name: "Restore", exact: true }).click(); await wait(3000);
+  await versionRow(1).click(); await settle(800);
+  await btn(/^restore this version$/i).click(); await settle(800);
+  await dialog.getByRole("button", { name: "Restore", exact: true }).click(); await settle(3000);
   check("restoring an event puts its earlier content back on the server", await waitForItem(etebase, calendar, eventItem, (x) =>
     x.content.includes("LOCATION:Room 2") && (x.versions === 3)), JSON.stringify(last));
 
   // Offline, the history can't be loaded, which it says; once online again it can
-  await p.locator('[data-testid="time-grid"] >> visible=true').getByRole("button", { name: `Event Lunch ${n}`, exact: true }).click(); await wait(800);
+  await p.locator('[data-testid="time-grid"] >> visible=true').getByRole("button", { name: `Event Lunch ${n}`, exact: true }).click(); await settle(800);
   await A.ctx.setOffline(true); await wait(500);
-  await p.locator('[data-testid="event-details"] >> visible=true').getByRole("button", { name: "History" }).click(); await wait(3000);
+  await p.locator('[data-testid="event-details"] >> visible=true').getByRole("button", { name: "History" }).click(); await settle(3000);
   const problem = vis('[data-testid="history-problem"]');
   check("offline, it says that the history needs a connection", (await problem.count() === 1) && (await problem.innerText()).includes("History needs a connection"),
     await A.text());
   await A.ctx.setOffline(false); await wait(1000);
-  await btn(/^try again$/i).click(); await wait(4000);
+  await btn(/^try again$/i).click(); await settle(4000);
   check("and loads it when asked to again, online", await p.getByRole("button", { name: /^Version of / }).locator("visible=true").count() === 3, await A.text());
 
   // A task that got a priority and a tag, from its details
@@ -151,16 +151,16 @@ run(async () => {
     { name: taskUid, content: vtodo(taskUid, `Invoice ${n}`, []) },
     { name: taskUid, content: vtodo(taskUid, `Invoice ${n}`, ["PRIORITY:1", "CATEGORIES:money"]) },
   ]);
-  await sideRow("Tasks").click(); await wait(3000);
-  await btn(/^sync$/i).click(); await wait(5000);
-  await p.getByRole("button", { name: `Task Invoice ${n}` }).click(); await wait(1500);
-  await p.locator('[data-testid="task-details"] >> visible=true').getByRole("button", { name: "History" }).click(); await wait(4000);
+  await sideRow("Tasks").click(); await settle(3000);
+  await btn(/^sync$/i).click(); await settle(5000);
+  await p.getByRole("button", { name: `Task Invoice ${n}` }).click(); await settle(1500);
+  await p.locator('[data-testid="task-details"] >> visible=true').getByRole("button", { name: "History" }).click(); await settle(4000);
   const task = await shown();
   check("the history of a task shows the fields added", task.includes("Priority") && task.includes("High") && task.includes("Tags") && task.includes("+ money") &&
     task.includes("+ 2 added") && task.includes("Status") && task.includes("Not done"), task);
-  await versionRow(1).click(); await wait(800);
-  await btn(/^restore this version$/i).click(); await wait(800);
-  await dialog.getByRole("button", { name: "Restore", exact: true }).click(); await wait(3000);
+  await versionRow(1).click(); await settle(800);
+  await btn(/^restore this version$/i).click(); await settle(800);
+  await dialog.getByRole("button", { name: "Restore", exact: true }).click(); await settle(3000);
   check("restoring a task puts its earlier content back on the server", await waitForItem(etebase, tasks, taskItem, (x) =>
     !x.content.includes("PRIORITY:1") && !x.content.includes("CATEGORIES") && (x.versions === 3)), JSON.stringify(last));
 
@@ -171,10 +171,10 @@ run(async () => {
     { name: contactUid, content: vcard(contactUid, `Maya ${n} Kowalski`, ["EMAIL:maya@studio-k.example", "ORG:Studio K"]) },
     { name: contactUid, content: vcard(contactUid, `Maya ${n} Kowalski`, ["EMAIL:maya@work.example", "ORG:Studio K", "TEL;TYPE=cell:+49 30 5550 1377"]) },
   ]);
-  await sideRow("Contacts").click(); await wait(3000);
-  await btn(/^sync$/i).click(); await wait(5000);
-  await p.getByRole("button", { name: `Contact Maya ${n} Kowalski` }).click(); await wait(2000);
-  await btn(/^history$/i).click(); await wait(4000);
+  await sideRow("Contacts").click(); await settle(3000);
+  await btn(/^sync$/i).click(); await settle(5000);
+  await p.getByRole("button", { name: `Contact Maya ${n} Kowalski` }).click(); await settle(2000);
+  await btn(/^history$/i).click(); await settle(4000);
   const contact = await shown();
   check("the history of a contact shows the email that changed and the phone added", contact.includes("Email") && contact.includes("+ maya@work.example") &&
     contact.includes("− maya@studio-k.example") && contact.includes("+ +49 30 5550 1377 · cell") && contact.includes("Organisation"), contact);
@@ -187,16 +187,16 @@ run(async () => {
     { name: `Article ${n}`, content: url, meta: { url, created: Date.now(), tags: ["read"] } },
     { name: `Good article ${n}`, content: url, meta: { url, description: "For the weekend", tags: ["read"] } },
   ]);
-  await sideRow("Bookmarks").click(); await wait(3000);
-  await btn(/^sync$/i).click(); await wait(5000);
-  await p.locator('[data-testid="bookmark-list"] >> visible=true').getByRole("button", { name: `Bookmark Good article ${n}` }).click(); await wait(800);
-  await p.locator('[data-testid="bookmark-panel"] >> visible=true').getByRole("button", { name: "History" }).click(); await wait(4000);
+  await sideRow("Bookmarks").click(); await settle(3000);
+  await btn(/^sync$/i).click(); await settle(5000);
+  await p.locator('[data-testid="bookmark-list"] >> visible=true').getByRole("button", { name: `Bookmark Good article ${n}` }).click(); await settle(800);
+  await p.locator('[data-testid="bookmark-panel"] >> visible=true').getByRole("button", { name: "History" }).click(); await settle(4000);
   const bookmark = await shown();
   check("the history of a bookmark shows its title that changed and the note added", bookmark.includes(`Good article ${n}`) && bookmark.includes(`was Article ${n}`) &&
     bookmark.includes("For the weekend") && bookmark.includes("Added"), bookmark);
-  await versionRow(1).click(); await wait(800);
-  await btn(/^restore this version$/i).click(); await wait(800);
-  await dialog.getByRole("button", { name: "Restore", exact: true }).click(); await wait(3000);
+  await versionRow(1).click(); await settle(800);
+  await btn(/^restore this version$/i).click(); await settle(800);
+  await dialog.getByRole("button", { name: "Restore", exact: true }).click(); await settle(3000);
   check("restoring a bookmark brings back its title and note, and keeps its link and tags", await waitForItem(etebase, bookmarks, bookmarkItem, (x) =>
     (x.name === `Article ${n}`) && !x.meta.description && (x.meta.url === url) && (x.meta.tags?.[0] === "read") && (x.versions === 3)), JSON.stringify(last));
 

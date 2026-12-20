@@ -19,7 +19,7 @@ run(async () => {
   const { etebase } = account;
   const b = await launch();
   const A = await session(b, "A");
-  const { p, btn, vis, wait } = A;
+  const { p, btn, vis, wait, settle } = A;
   await A.login(account);
   await A.finish();
   await collectionOf(etebase, "etebase.md.note");
@@ -29,14 +29,14 @@ run(async () => {
 
   // Made with the dialog
   await A.tab("Notebooks");
-  await btn(/^new$/i).click(); await wait(1000);
+  await btn(/^new$/i).click(); await settle(1000);
   check("new opens the dialog of new collections, for a notebook", (await dialog.count() === 1) &&
     (await dialog.getByRole("radio", { name: "Notebook", exact: true }).getAttribute("aria-checked")) === "true");
   const offered = await dialog.getByRole("radiogroup", { name: "Colour" }).getByRole("radio").evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
   check("the colours offered have their names", JSON.stringify(offered) === JSON.stringify(swatches), offered);
   await dialog.locator('input[aria-label="Name"]').fill(nb);
   await colour("Teal").click(); await wait(300);
-  await dialog.getByRole("button", { name: "Create notebook", exact: true }).click(); await wait(3000);
+  await dialog.getByRole("button", { name: "Create notebook", exact: true }).click(); await settle(3000);
   check("it's on the server, with that colour", await waitFor(async () => (await notebooks(etebase)).get(nb)?.getMeta().color === "#5BC0C8"),
     Array.from((await notebooks(etebase)).keys()));
   check("and its notes are shown", await A.has(nb), (await A.text()).slice(0, 300));
@@ -45,7 +45,7 @@ run(async () => {
   await A.editNotebook(nb);
   check("editing it shows its colour", await colour("Teal").getAttribute("aria-checked") === "true");
   await colour("Pink").click(); await wait(300);
-  await btn(/^save changes$/i).click(); await wait(3000);
+  await btn(/^save changes$/i).click(); await settle(3000);
   check("and another one replaces it on the server", await waitFor(async () => (await notebooks(etebase)).get(nb)?.getMeta().color === "#E8838F"));
 
   // A note added elsewhere, which the sync button of the notebook's notes brings
@@ -63,13 +63,13 @@ run(async () => {
   await A.deleteNotebook("My Notes");
   check("and no notebook is left", await waitFor(async () => (await notebooks(etebase)).size === 0));
   await A.tab("Notes");
-  await btn(/^new$/i).click(); await wait(2000);
+  await btn(/^new$/i).click(); await settle(2000);
   check("a new note says it needs a notebook", await A.has("there has to be one first"), await A.text());
-  await btn(/^create a notebook$/i).click(); await wait(1000);
+  await btn(/^create a notebook$/i).click(); await settle(1000);
   check("which is made with the same dialog", (await dialog.count() === 1) &&
     (await dialog.getByRole("radio", { name: "Notebook", exact: true }).getAttribute("aria-checked")) === "true");
   await dialog.locator('input[aria-label="Name"]').fill(`Journal ${n}`);
-  await dialog.getByRole("button", { name: "Create notebook", exact: true }).click(); await wait(4000);
+  await dialog.getByRole("button", { name: "Create notebook", exact: true }).click(); await settle(4000);
   check("then the new note opens, in the editor", await vis("textarea").count() === 1, await A.text());
   await (await A.editor()).fill(`First words ${n}`); await wait(3000);
   await A.back();

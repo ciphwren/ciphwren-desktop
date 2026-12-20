@@ -14,7 +14,7 @@ run(async () => {
   for (const chunk of ["one ", "two ", "three ", "four "]) {
     await editor.pressSequentially(chunk, { delay: 40 }); await A.wait(1300);
   }
-  await A.back(); await A.wait(4000);
+  await A.back(); await A.settle(4000);
   check("edits while syncing are all uploaded", (await A.syncLabel()) === "Sync", await A.syncLabel());
   check("without conflict copies", (await copies(A)) === copiesBefore);
 
@@ -23,7 +23,7 @@ run(async () => {
   check("the other device gets the note", (await B.noteText()) === "one two three four ");
 
   // A change on one device shows up on the other
-  await A.open(name); await (await A.editor()).fill("A second version"); await A.back(); await A.wait(4000);
+  await A.open(name); await (await A.editor()).fill("A second version"); await A.back(); await A.settle(4000);
   await B.back(); await B.sync(); await B.open(name);
   check("a change shows up on the other device", (await B.noteText()) === "A second version");
   await B.back();
@@ -31,7 +31,7 @@ run(async () => {
   // Changed offline on A and online on B: both versions are kept
   await A.ctx.setOffline(true); await A.wait(500);
   await A.open(name); await (await A.editor()).fill("A offline version"); await A.back();
-  await B.open(name); await (await B.editor()).fill("B online version"); await B.back(); await B.wait(4000);
+  await B.open(name); await (await B.editor()).fill("B online version"); await B.back(); await B.settle(4000);
   check("B's change is uploaded", (await B.syncLabel()) === "Sync", await B.syncLabel());
   await A.ctx.setOffline(false); await A.wait(8000);
   check("A has nothing left to upload", (await A.syncLabel()) === "Sync", await A.syncLabel());
@@ -48,7 +48,7 @@ run(async () => {
   // Deleted offline, then reconnected
   await A.ctx.setOffline(true); await A.wait(500);
   await A.open(name + " (conflict copy)");
-  await A.btn(/^delete$/i).click(); await A.wait(800);
+  await A.btn(/^delete$/i).click(); await A.settle(800);
   // (it's deleted when the message with Undo goes away)
   await A.wait(10000);
   check("deleted offline, it's gone from the list", !(await A.has(name + " (conflict copy)")));

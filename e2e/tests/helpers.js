@@ -16,7 +16,7 @@ run(async () => {
 
   // A saved note is open in the editor
   await A.back(); await A.open(name);
-  await A.btn(/^view mode$/i).click(); await A.wait(800);
+  await A.btn(/^view mode$/i).click(); await A.settle(800);
   error = await A.editor().then(() => null, (e) => e.message);
   check("editor fails when a saved note is in the editor", !!error && error.includes("opened in the editor"), error);
   error = await A.viewerText().then(() => null, (e) => e.message);

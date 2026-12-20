@@ -49,23 +49,23 @@ run(async () => {
   await A.p.keyboard.press("Escape"); await A.wait(600);
   check("Escape closes the list", await shortcuts.count() === 0);
   await A.p.getByRole("button", { name: "Account menu" }).click(); await A.wait(600);
-  await A.p.getByRole("menuitem", { name: "Keyboard shortcuts" }).click(); await A.wait(800);
+  await A.p.getByRole("menuitem", { name: "Keyboard shortcuts" }).click(); await A.settle(800);
   check("and so does the account menu", await shortcuts.count() === 1);
   await closeShortcuts();
-  await A.p.getByRole("link", { name: "Keyboard shortcuts" }).click(); await A.wait(800);
+  await A.p.getByRole("link", { name: "Keyboard shortcuts" }).click(); await A.settle(800);
   check("and the link under the tasks' box", await shortcuts.count() === 1);
   await closeShortcuts();
 
   // Importing from the calendar's bar
   await A.p.keyboard.press("Alt+1"); await A.wait(2000);
-  await A.btn(/^import$/i).click(); await A.wait(800);
+  await A.btn(/^import$/i).click(); await A.settle(800);
   const dialog = A.p.locator('[data-testid="import-dialog"] >> visible=true');
   check("the calendar's Import button opens the Import dialog", await dialog.count() === 1);
   const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//e2e", "BEGIN:VEVENT", `UID:bar-import-${n}`, "DTSTAMP:20261001T000000Z",
     "DTSTART:20261110T120000Z", "DTEND:20261110T130000Z", `SUMMARY:From the bar ${n}`, "END:VEVENT", "END:VCALENDAR", ""].join("\r\n");
   const [chooser] = await Promise.all([A.p.waitForEvent("filechooser"), dialog.getByRole("button", { name: "Choose files…" }).click()]);
-  await chooser.setFiles({ name: `bar-${n}.ics`, mimeType: "text/calendar", buffer: Buffer.from(ics) }); await A.wait(1500);
-  await dialog.getByRole("button", { name: "Import 1 item" }).click(); await A.wait(4000);
+  await chooser.setFiles({ name: `bar-${n}.ics`, mimeType: "text/calendar", buffer: Buffer.from(ics) }); await A.settle(1500);
+  await dialog.getByRole("button", { name: "Import 1 item" }).click(); await A.settle(4000);
   check("and the file's event is imported into the calendar, on the server", await waitFor(async () =>
     (await contents(etebase, "etebase.vevent")).some((c) => c.includes(`SUMMARY:From the bar ${n}`))));
   await dialog.getByRole("button", { name: "Close" }).click(); await A.wait(500);
@@ -88,11 +88,11 @@ run(async () => {
   const hovered = await box(`Hovered ${n}`);
   check("a task's row is one button, its checkbox in it", hovered.checkInside, hovered);
   check("which is highlighted as a whole under the pointer", (before.background !== hovered.background) && (hovered.background !== "rgba(0, 0, 0, 0)"), [before, hovered]);
-  await A.p.getByRole("checkbox", { name: `Done: Hovered ${n}` }).locator("visible=true").first().click(); await A.wait(2000);
+  await A.p.getByRole("checkbox", { name: `Done: Hovered ${n}` }).locator("visible=true").first().click(); await A.settle(2000);
   check("its checkbox marks it done, on the server", await waitFor(async () => (await contents(etebase, "etebase.vtodo"))
     .some((c) => c.includes(`SUMMARY:Hovered ${n}`) && c.includes("STATUS:COMPLETED"))));
   check("without opening it", await A.p.locator('[data-testid="task-details"] >> visible=true').count() === 0);
-  await taskRow(`Opened ${n}`).click(); await A.wait(1500);
+  await taskRow(`Opened ${n}`).click(); await A.settle(1500);
   const details = A.p.locator('[data-testid="task-details"] >> visible=true');
   check("the rest of the row opens it", (await details.count() === 1) && (await details.innerText()).includes(`Opened ${n}`));
   check("and doesn't mark it done", (await contents(etebase, "etebase.vtodo")).some((c) => c.includes(`SUMMARY:Opened ${n}`) && c.includes("STATUS:NEEDS-ACTION")));

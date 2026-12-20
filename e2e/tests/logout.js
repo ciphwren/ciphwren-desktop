@@ -19,14 +19,14 @@ run(async () => {
     await S.login(account);
     await S.open(name);
     if (typing) {
-      await S.p.locator('[data-testid="note-viewer"] >> text=a note left open').first().click(); await S.wait(1200);
+      await S.p.locator('[data-testid="note-viewer"] >> text=a note left open').first().click(); await S.settle(1200);
       await S.p.locator('textarea[aria-label="Content"] >> visible=true').click();
       await S.p.keyboard.press("End");
       await S.p.keyboard.type(" and more"); await S.wait(200);
     }
-    await S.p.getByRole("button", { name: "Account menu" }).locator("visible=true").first().click(); await S.wait(800);
-    await S.p.getByRole("menuitem", { name: "Logout" }).click(); await S.wait(1000);
-    await S.btn(/^(ok|logout)$/i).click(); await S.wait(5000);
+    await S.p.getByRole("button", { name: "Account menu" }).locator("visible=true").first().click(); await S.settle(800);
+    await S.p.getByRole("menuitem", { name: "Logout" }).click(); await S.settle(1000);
+    await S.btn(/^(ok|logout)$/i).click(); await S.settle(5000);
 
     check(`a note ${what}: logging out shows no error`, errors.length === 0 && !(await S.text()).includes("Something went wrong"), errors);
     check(`a note ${what}: it goes to the login`, new URL(S.p.url()).pathname === "/login", S.p.url());

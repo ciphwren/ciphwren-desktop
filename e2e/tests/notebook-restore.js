@@ -9,13 +9,13 @@ run(async () => {
   await A.home(); await A.tab("Notes");
   await A.createNote("note in " + nb, nb);
   await (await A.editor()).fill("keep me"); await A.wait(300);
-  await A.back(); await A.wait(5000);
+  await A.back(); await A.settle(5000);
   await B.sync(); await B.tab("Notebooks");
   check("the other device has the notebook", await B.has(nb));
 
-  await A.ctx.setOffline(true); await A.wait(800);
+  await A.ctx.setOffline(true); await A.settle(800);
   await A.deleteNotebook(nb); await A.home();
-  await B.renameNotebook(nb, nb + " B-name"); await B.wait(4000);
+  await B.renameNotebook(nb, nb + " B-name"); await B.settle(4000);
   check("deleted offline", !(await A.has(nb)));
   await A.ctx.setOffline(false); await A.wait(10000);
   check("back online, nothing left to upload", (await A.syncLabel()) === "Sync", await A.syncLabel());
@@ -30,11 +30,11 @@ run(async () => {
   await A.ctx.route(server, (r) => r.abort());
   await A.renameNotebook(nb + " B-name", nb + " final"); await A.home();
   check("renamed while the server is unreachable, it waits to be uploaded", (await A.syncLabel()).includes("1 not uploaded"), await A.syncLabel());
-  await A.p.reload(); await A.wait(6000); A.inNotebook = false; await A.tab("Notebooks");
+  await A.p.reload(); await A.settle(6000); A.inNotebook = false; await A.tab("Notebooks");
   check("after a reload it still has the new name", await A.has(nb + " final"));
   check("and still waits to be uploaded", (await A.syncLabel()).includes("1 not uploaded"), await A.syncLabel());
   await A.ctx.unroute(server);
-  await A.sync(); await A.wait(3000); await B.sync();
+  await A.sync(); await A.settle(3000); await B.sync();
   check("once the server is back it's uploaded", (await A.syncLabel()) === "Sync", await A.syncLabel());
   check("and the other device has the new name", await B.has(nb + " final"));
   await b.close();

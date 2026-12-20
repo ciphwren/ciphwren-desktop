@@ -24,7 +24,7 @@ run(async () => {
 
   const b = await launch();
   const A = await session(b, "A", { width: 1400, height: 900 });
-  const { p, wait } = A;
+  const { p, wait, settle } = A;
   const sidebar = p.locator('[data-testid="sidebar"] >> visible=true');
   const sideRow = (label) => sidebar.getByRole("button", { name: label, exact: true });
 
@@ -40,16 +40,16 @@ run(async () => {
   const itemMgr = colMgr.getItemManager(work);
   await itemMgr.batch([await itemMgr.create({ name: `maria-${n}`, mtime: Date.now() }, there)]);
 
-  await sideRow("Contacts").click(); await wait(2000);
+  await sideRow("Contacts").click(); await settle(2000);
   await A.sync();
   check("the contact there already is listed", await A.has(`Maria Papadopoulou ${n}`), await A.text());
 
   async function importFile(name, vcf) {
     await sidebar.getByRole("button", { name: "My Contacts options" }).click({ force: true }); await wait(600);
-    await p.getByRole("menuitem", { name: "Import into this address book…" }).click(); await wait(800);
+    await p.getByRole("menuitem", { name: "Import into this address book…" }).click(); await settle(800);
     const dialog = p.locator('[data-testid="import-dialog"] >> visible=true');
     const [chooser] = await Promise.all([p.waitForEvent("filechooser"), dialog.getByRole("button", { name: "Choose files…" }).click()]);
-    await chooser.setFiles([{ name, mimeType: "text/vcard", buffer: Buffer.from(vcf) }]); await wait(1500);
+    await chooser.setFiles([{ name, mimeType: "text/vcard", buffer: Buffer.from(vcf) }]); await settle(1500);
     await dialog.getByRole("button", { name: /^Import \d+ items?$/ }).click();
     await dialog.locator('[data-testid="import-done"]').waitFor({ timeout: 30000 });
     return dialog;
@@ -70,7 +70,7 @@ run(async () => {
       /^FN:Kostas/m.test(onServer[`kostas-${n}`] ?? "");
   }), JSON.stringify(onServer, null, 1));
 
-  await hint.getByRole("link", { name: "Show possible duplicates" }).click(); await wait(2500);
+  await hint.getByRole("link", { name: "Show possible duplicates" }).click(); await settle(2500);
   check("its link opens the possible duplicates", new URL(p.url()).pathname === "/contacts/duplicates", p.url());
   check("and the dialog is closed", await p.locator('[data-testid="import-dialog"] >> visible=true').count() === 0);
   const group = p.locator('[data-testid="duplicate-group"] >> visible=true');
@@ -79,7 +79,7 @@ run(async () => {
     groupText.includes(`Maria Papadopoulou ${n}`) && groupText.includes(`M. Papadopoulou ${n}`) && !groupText.includes(`Kostas ${n}`), groupText);
 
   // Nothing shared: no hint
-  await sideRow("Contacts").click(); await wait(1500);
+  await sideRow("Contacts").click(); await settle(1500);
   dialog = await importFile(`others-${n}.vcf`, vcard(`eleni-${n}`, `FN:Eleni ${n}`, "TEL:+30 210 5555555", `EMAIL:eleni${n}@example.invalid`));
   check("an import sharing nothing with what's there has no hint", (await dialog.innerText()).includes("1 items imported") &&
     await dialog.locator('[data-testid="import-possible-duplicates"]').count() === 0, await dialog.innerText());

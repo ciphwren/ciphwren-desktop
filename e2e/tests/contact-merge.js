@@ -28,7 +28,7 @@ run(async () => {
 
   const b = await launch();
   const A = await session(b, "A", { width: 1400, height: 900 });
-  const { p, wait } = A;
+  const { p, wait, settle } = A;
   const sidebar = p.locator('[data-testid="sidebar"] >> visible=true');
   const sideRow = (label) => sidebar.getByRole("button", { name: label, exact: true });
   const entry = () => p.getByRole("button", { name: /^Possible duplicates/ }).locator("visible=true");
@@ -49,10 +49,10 @@ run(async () => {
   const other = await addContact(etebase, col, `ana-c-${n}`, `FN:A. Lima ${n}`, "TEL:+30 699 0000000", `EMAIL:ANA${n}@example.invalid`);
   const elsewhere = await addContact(etebase, work, `ana-d-${n}`, `FN:Ana L. ${n}`, "TEL:2101111111");
 
-  await sideRow("Contacts").click(); await wait(2000);
+  await sideRow("Contacts").click(); await settle(2000);
   await A.sync();
   await waitFor(async () => await entry().count() === 1, 15);
-  await entry().first().click(); await wait(2500);
+  await entry().first().click(); await settle(2500);
   const group = p.locator('[data-testid="duplicate-group"] >> visible=true');
   check("the four contacts are one group", await group.count() === 1 && /4 contacts/i.test(await group.first().innerText()), await A.text());
   const merge = group.first().getByRole("button", { name: "Merge", exact: true });
@@ -88,7 +88,7 @@ run(async () => {
   await wait(1500);
   check("the ones left out are still suggested, with the merged one", await group.count() === 1 && /3 contacts/i.test(await group.first().innerText()),
     await A.text());
-  await sideRow("Contacts").click(); await wait(1500);
+  await sideRow("Contacts").click(); await settle(1500);
   check("the merged contact is listed once", await p.getByRole("button", { name: `Contact Ana Lima ${n}` }).locator("visible=true").count() === 1, await A.text());
 
   await b.close();

@@ -25,7 +25,7 @@ run(async () => {
 
   const b = await launch();
   const A = await session(b, "A", { width: 1400, height: 900 });
-  const { p, vis, btn, wait } = A;
+  const { p, vis, btn, wait, settle } = A;
   const appOrigin = new URL(config.appUrl).origin;
   const serverOrigin = new URL(config.serverUrl).origin;
 
@@ -69,31 +69,31 @@ run(async () => {
   const side = (label) => sidebar.getByRole("button", { name: label, exact: true });
 
   // A note
-  await p.locator('[data-testid="notes-column"] >> visible=true').getByRole("button", { name: "New note" }).click(); await wait(2500);
+  await p.locator('[data-testid="notes-column"] >> visible=true').getByRole("button", { name: "New note" }).click(); await settle(2500);
   await p.keyboard.type(secret.noteTitle); await p.keyboard.press("Enter");
   await p.keyboard.type(`The body: ${secret.note}`); await wait(2000);
   await A.sync();
   // An event
-  await side("Calendar").click(); await wait(2500);
-  await btn(/^new event$/i).click(); await wait(2000);
+  await side("Calendar").click(); await settle(2500);
+  await btn(/^new event$/i).click(); await settle(2000);
   await vis('input[aria-label="Title"]').fill(secret.event);
   await vis('input[aria-label="Location"]').fill(secret.place);
-  await btn(/^save$/i).click(); await wait(3000);
+  await btn(/^save$/i).click(); await settle(3000);
   // A task
-  await side("Tasks").click(); await wait(2500);
+  await side("Tasks").click(); await settle(2500);
   await vis('input[aria-label="Add a task"]').fill(secret.task);
   await vis('input[aria-label="Add a task"]').press("Enter"); await wait(3000);
   // A contact
-  await side("Contacts").click(); await wait(2500);
-  await btn(/^new contact$/i).click(); await wait(2000);
+  await side("Contacts").click(); await settle(2500);
+  await btn(/^new contact$/i).click(); await settle(2000);
   await vis('input[aria-label="Name"]').fill(secret.contact);
   await vis('input[aria-label="Email"]').fill(secret.email);
-  await btn(/^save$/i).click(); await wait(3000);
-  await btn(/^sync/i).first().click(); await wait(5000);
+  await btn(/^save$/i).click(); await settle(3000);
+  await btn(/^sync/i).first().click(); await settle(5000);
   // And everything again from the server, like another device would get it
-  await p.reload(); await wait(8000);
-  await side("Calendar").click(); await wait(3000);
-  await btn(/^sync/i).first().click(); await wait(4000);
+  await p.reload(); await settle(8000);
+  await side("Calendar").click(); await settle(3000);
+  await btn(/^sync/i).first().click(); await settle(4000);
 
   // The server has all of it: decrypted with the account's keys (as the app does), it's there
   const colMgr = etebase.getCollectionManager();
@@ -142,9 +142,9 @@ run(async () => {
     !["note", "event", "place", "task", "contact", "email"].some((k) => readable.includes(k)), readable);
 
   // Logging out takes it all off the computer
-  await sidebar.getByRole("button", { name: "Account menu" }).click(); await wait(800);
-  await p.getByRole("menuitem", { name: "Logout" }).click(); await wait(1000);
-  await p.getByRole("button", { name: /^(ok|logout)$/i }).locator("visible=true").last().click(); await wait(4000);
+  await sidebar.getByRole("button", { name: "Account menu" }).click(); await settle(800);
+  await p.getByRole("menuitem", { name: "Logout" }).click(); await settle(1000);
+  await p.getByRole("button", { name: /^(ok|logout)$/i }).locator("visible=true").last().click(); await settle(4000);
   const after = await A.stored();
   check("after logging out, nothing of it is in the browser anymore", !Object.values(secret).some((x) => after.includes(x)) && !after.includes(username),
     Object.keys(secret).filter((k) => after.includes(secret[k])));

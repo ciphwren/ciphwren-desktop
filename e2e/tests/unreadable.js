@@ -34,15 +34,15 @@ run(async () => {
 
   const b = await launch();
   const A = await session(b, "A", { width: 1400, height: 900 });
-  const { p, wait } = A;
+  const { p, wait, settle } = A;
   await A.login({ username, password }, 9000);
   const side = (label) => p.locator('[data-testid="sidebar"] >> visible=true').getByRole("button", { name: label, exact: true });
-  await side("Calendar").click(); await wait(3000);
+  await side("Calendar").click(); await settle(3000);
   const body = async () => p.innerText("body");
 
   check("the app keeps working", !(await body()).includes("Something went wrong") && (await body()).includes(`Readable ${n}`), (await body()).slice(0, 400));
   check("and says that something is left out", (await body()).includes("couldn't be read"));
-  await side("Contacts").click(); await wait(3000);
+  await side("Contacts").click(); await settle(3000);
   check("the contacts work too", !(await body()).includes("Something went wrong") && (await body()).includes("Contacts"));
   check("what's in them isn't shown", !(await body()).includes(secret));
   const stored = await A.stored();

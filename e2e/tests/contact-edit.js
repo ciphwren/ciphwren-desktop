@@ -26,7 +26,7 @@ run(async () => {
 
   const b = await launch();
   const A = await session(b, "A", { width: 1400, height: 900 });
-  const { p, vis, btn, wait } = A;
+  const { p, vis, btn, wait, settle } = A;
   const sidebar = p.locator('[data-testid="sidebar"] >> visible=true');
   const sideRow = (label) => sidebar.getByRole("button", { name: label, exact: true });
   const value = (label) => vis(`input[aria-label="${label}"]`).inputValue();
@@ -38,9 +38,9 @@ run(async () => {
     await p.getByRole("menuitem", { name: type, exact: true }).click(); await wait(400);
   };
   const openEditor = async (name) => {
-    await sideRow("Contacts").click(); await wait(2500);
-    await p.getByRole("button", { name: `Contact ${name}` }).first().click(); await wait(1500);
-    await btn(/^edit contact$/i).click(); await wait(2000);
+    await sideRow("Contacts").click(); await settle(2500);
+    await p.getByRole("button", { name: `Contact ${name}` }).first().click(); await settle(1500);
+    await btn(/^edit contact$/i).click(); await settle(2000);
   };
 
   await A.login(account);
@@ -84,7 +84,7 @@ run(async () => {
   await vis('input[aria-label="Phone 4"]').fill("+30 210 555 0100");
   await setType("Phone 4", "Home");
   await vis('input[aria-label="Address city"]').fill("Potsdam");
-  await btn(/^save$/i).click(); await wait(2500);
+  await btn(/^save$/i).click(); await settle(2500);
 
   let saved;
   const expected = {
@@ -108,7 +108,7 @@ run(async () => {
   // Removing the address and a phone
   await btn(/^remove address$/i).click(); await wait(300);
   await btn(/^remove phone 3$/i).click(); await wait(300);
-  await btn(/^save$/i).click(); await wait(2500);
+  await btn(/^save$/i).click(); await settle(2500);
   expected.TEL = expected.TEL.filter((x) => !x.startsWith("ITEM1.TEL"));
   expected.ADR = [];
   check("removing the address and a phone removes them on the server", await waitFor(async () => {
@@ -119,8 +119,8 @@ run(async () => {
 
   // A new contact with several numbers
   const grace = `Grace ${n} Hopper`;
-  await sideRow("Contacts").click(); await wait(2000);
-  await btn(/^new contact$/i).click(); await wait(2000);
+  await sideRow("Contacts").click(); await settle(2000);
+  await btn(/^new contact$/i).click(); await settle(2000);
   await vis('input[aria-label="Name"]').fill(grace);
   await vis('input[aria-label="Phone"]').fill("+1 555 0100");
   await btn(/^add phone$/i).click(); await wait(300);
@@ -129,7 +129,7 @@ run(async () => {
   await btn(/^add phone$/i).click(); await wait(300);
   await vis('input[aria-label="Phone 3"]').fill("+1 555 0102");
   await setType("Phone 3", "Home fax");
-  await btn(/^save$/i).click(); await wait(2500);
+  await btn(/^save$/i).click(); await settle(2500);
   let graceSaved;
   check("a new contact's numbers are all on the server, with their types", await waitFor(async () => {
     const items = await itemMgr.list({ limit: 200 });
@@ -143,7 +143,7 @@ run(async () => {
     return sameLines(linesOf(graceSaved, "TEL"), ["TEL;TYPE=cell:+1 555 0100", "TEL;TYPE=work:+1 555 0101", "TEL;TYPE=fax,home:+1 555 0102"]);
   }), graceSaved);
 
-  await p.reload(); await wait(6000);
+  await p.reload(); await settle(6000);
   await openEditor(grace);
   check("after reloading, the editor still shows all of its numbers",
     (await value("Phone")) === "+1 555 0100" && (await value("Phone 2")) === "+1 555 0101" && (await value("Phone 3")) === "+1 555 0102" &&

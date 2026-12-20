@@ -7,7 +7,7 @@ run(async () => {
   const n = unique();
   const nb = "NB " + n;
 
-  await A.ctx.setOffline(true); await A.wait(800);
+  await A.ctx.setOffline(true); await A.settle(800);
   await A.createNotebook(nb);
   check("a notebook created offline waits to be uploaded", (await A.syncLabel()).includes("1 not uploaded"), await A.syncLabel());
   await A.home(); await A.tab("Notes");
@@ -24,7 +24,7 @@ run(async () => {
   await B.openNotebook(nb);
   check("and the note in it", await B.has("note in " + nb));
 
-  await A.ctx.setOffline(true); await A.wait(800);
+  await A.ctx.setOffline(true); await A.settle(800);
   await A.home();
   await A.renameNotebook(nb, nb + " renamed");
   await A.home();
@@ -36,16 +36,16 @@ run(async () => {
   check("the other device has the new name", await B.has(nb + " renamed"));
 
   // Renamed on both devices: the device that was offline wins
-  await A.ctx.setOffline(true); await A.wait(800);
+  await A.ctx.setOffline(true); await A.settle(800);
   await A.renameNotebook(nb + " renamed", nb + " A-name");
-  await B.renameNotebook(nb + " renamed", nb + " B-name"); await B.wait(4000);
+  await B.renameNotebook(nb + " renamed", nb + " B-name"); await B.settle(4000);
   await A.ctx.setOffline(false); await A.wait(10000);
   await A.home(); await B.home(); await B.sync();
   check("conflicting renames: nothing left to upload", (await A.syncLabel()) === "Sync", await A.syncLabel());
   check("A keeps its name", await A.has(nb + " A-name"));
   check("B gets A's name", await B.has(nb + " A-name") && !(await B.has(nb + " B-name")));
 
-  await A.ctx.setOffline(true); await A.wait(800);
+  await A.ctx.setOffline(true); await A.settle(800);
   await A.deleteNotebook(nb + " A-name");
   await A.home();
   check("deleted offline, it's gone", !(await A.has(nb + " A-name")));
@@ -56,7 +56,7 @@ run(async () => {
   check("and the notebook is gone on the other device", !(await B.has(nb + " A-name")));
 
   // Created and deleted while offline: nothing reaches the server
-  await A.ctx.setOffline(true); await A.wait(800);
+  await A.ctx.setOffline(true); await A.settle(800);
   await A.createNotebook("Ghost " + n);
   await A.home();
   check("a notebook made offline is listed", await A.has("Ghost " + n));
