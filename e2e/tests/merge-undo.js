@@ -74,7 +74,7 @@ run(async () => {
   check("the contacts list shows the person once", await p.getByRole("button", { name: `Contact Ana Lima ${n}` }).locator("visible=true").count() === 1,
     await A.text());
   check("nothing is written yet", await unchanged([...ana, ...bob]));
-  await undo.click(); await settle(1000);
+  await undo.click(); await wait(1000);
   check("Undo shows both contacts again", await p.getByRole("button", { name: `Contact Ana Lima ${n}` }).locator("visible=true").count() === 2,
     await A.text());
   await entry().first().click(); await settle(1500);

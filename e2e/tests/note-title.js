@@ -95,7 +95,7 @@ run(async () => {
     const count = (await api.noteNames()).length;
     await A.createNote(undefined, second);
     check(`${tag}: a new note can be put in another notebook right away`, (await A.notebookOfNote()) === second);
-    await A.back(); await A.settle(5000);
+    await A.back(); await A.wait(5000);
     check(`${tag}: left empty it's thrown away, and nothing reached the server`, (await api.noteNames()).length === count);
     await A.ctx.close();
   }

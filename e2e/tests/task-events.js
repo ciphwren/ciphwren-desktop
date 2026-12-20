@@ -80,7 +80,7 @@ run(async () => {
   // Done and undone
   await p.getByRole("checkbox", { name: `Done: Pay rent ${n}` }).click(); await settle(1500);
   check("done, the event's title says so", await waitFor(async () => prop((await eventOf(rentUid))?.content, "SUMMARY") === `✓ Pay rent ${n}`));
-  await p.getByRole("button", { name: "Undo" }).click(); await settle(1500);
+  await p.getByRole("button", { name: "Undo" }).click(); await wait(1500);
   check("undone, it's back", await waitFor(async () => prop((await eventOf(rentUid))?.content, "SUMMARY") === `Pay rent ${n}`));
 
   // The due date changed in the editor moves the event

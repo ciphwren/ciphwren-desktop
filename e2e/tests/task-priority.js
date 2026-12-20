@@ -89,7 +89,7 @@ run(async () => {
   check("it's done on the server", await waitFor(async () => (await taskOf(etebase, `Fix tap ${n}`)).includes("STATUS:COMPLETED")));
   check("and folded away at the bottom", (await groupText("Completed")).includes("1 completed task hidden") &&
     (await p.getByRole("button", { name: `Task Fix tap ${n}` }).count()) === 0, await groupText("Completed"));
-  await p.getByRole("button", { name: "Undo" }).click(); await settle(1500);
+  await p.getByRole("button", { name: "Undo" }).click(); await wait(1500);
   check("Undo makes it a task to do again, on the server", await waitFor(async () => {
     const c = await taskOf(etebase, `Fix tap ${n}`);
     return c.includes("STATUS:NEEDS-ACTION") && !/\r\nCOMPLETED:/.test(c);

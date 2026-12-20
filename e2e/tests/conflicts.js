@@ -12,7 +12,7 @@ run(async () => {
   await A.createNote(name);
   const editor = await A.editor();
   for (const chunk of ["one ", "two ", "three ", "four "]) {
-    await editor.pressSequentially(chunk, { delay: 40 }); await A.settle(1300);
+    await editor.pressSequentially(chunk, { delay: 40 }); await A.wait(1300);
   }
   await A.back(); await A.settle(4000);
   check("edits while syncing are all uploaded", (await A.syncLabel()) === "Sync", await A.syncLabel());

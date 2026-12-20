@@ -46,7 +46,7 @@ run(async () => {
   // Pinning from the note itself
   await A.back();
   await A.open(two);
-  await A.btn(/^pin note$/i).click(); await A.settle(6000);
+  await A.btn(/^pin note$/i).click(); await A.wait(6000);
   check("the pin button of a note pins it on the server", (await api.noteMeta("My Notes", two))?.pinned === true);
   const unpin = A.p.getByRole("button", { name: /^unpin note$/i }).locator("visible=true");
   check("then it's an unpin button, shown as pressed", (await unpin.count() === 1) && ((await unpin.first().getAttribute("aria-pressed")) === "true"));
@@ -59,7 +59,7 @@ run(async () => {
   check("another device shows both of them as pinned", await pinnedCard(B, one).count() === 1 && await pinnedCard(B, two).count() === 1);
   await pinnedCard(B, two).first().click(); await B.settle(2500);
   check("and they open there", (await B.viewerText()).includes("content of " + two));
-  await B.btn(/^unpin note$/i).click(); await B.settle(6000);
+  await B.btn(/^unpin note$/i).click(); await B.wait(6000);
   const metaTwo = await api.noteMeta("My Notes", two);
   check("unpinning a note unpins it on the server (without a \"pinned\" key)", metaTwo && !("pinned" in metaTwo), metaTwo);
   await B.back();

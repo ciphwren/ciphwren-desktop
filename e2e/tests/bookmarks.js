@@ -188,7 +188,7 @@ run(async () => {
   check("deleting asks nothing, it leaves the list at once", await list.getByRole("button", { name: `Delete Manual ${n}` }).count() === 0);
   check("and an Undo message is shown", (await p.getByRole("button", { name: "Undo" }).count()) === 1);
   check("it isn't deleted on the server yet", (await lists(etebase)).some((l) => l.bookmarks.some((x) => x.name === `Manual ${n}`)));
-  await p.getByRole("button", { name: "Undo" }).click(); await settle(1500);
+  await p.getByRole("button", { name: "Undo" }).click(); await wait(1500);
   check("undo shows it again", await list.getByRole("button", { name: `Delete Manual ${n}` }).count() === 1);
   await wait(8000);
   check("and it's never deleted on the server, nor saved again as a new one", (await lists(etebase)).some((l) => (l.name === "Work links") &&
@@ -238,7 +238,7 @@ run(async () => {
   const spreewaldItems = await itemsNamed(`Spreewald ${n}`);
   await list.getByRole("button", { name: `Delete Spreewald ${n}` }).click(); await settle(1500);
   check("(deleted)", await list.getByRole("button", { name: `Delete Spreewald ${n}` }).count() === 0);
-  await p.getByRole("button", { name: "Undo" }).click(); await settle(1500);
+  await p.getByRole("button", { name: "Undo" }).click(); await wait(1500);
   await wait(8000);
   check("and undo leaves it as it was, the same item", (await keptAll("Bookmarks")) && (await itemsNamed(`Spreewald ${n}`)) === spreewaldItems, await spreewald());
   await list.getByRole("checkbox", { name: `Select Spreewald ${n}` }).click(); await wait(300);
