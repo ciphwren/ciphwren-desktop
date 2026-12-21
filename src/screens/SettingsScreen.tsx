@@ -5,7 +5,6 @@ import * as React from "react";
 import { Linking } from "react-native";
 import { List, Switch } from "react-native-paper";
 import { useDispatch, useSelector } from "react-redux";
-import * as Updates from "expo-updates";
 import { format } from "date-fns";
 
 import { LogLevel } from "../logging";
@@ -28,6 +27,7 @@ import { RootStackParamList } from "../RootStackParamList";
 import { useTheme } from "../theme";
 import { locales } from "../pim/format";
 import { exportNotes, importNotes, pickFile, readNotesZip, saveFile } from "../import-export";
+import { useUpdateCheck } from "../updateCheck";
 
 // A setting that is one of a few options, shown with the chosen one's name
 function OptionSelector<T extends string>(props: { title: string, description: string, options: { [key in T]: string }, value: T, onChange: (value: T) => void }) {
@@ -57,6 +57,33 @@ function OptionSelector<T extends string>(props: { title: string, description: s
               {props.options[props.value]}
             </AnchorButton>
           )}
+        />
+      }
+    />
+  );
+}
+
+// Whether the app checks for new versions once a day (only where it can: a release, served by its
+// local server)
+function UpdateCheckSetting() {
+  const dispatch = useDispatch();
+  const theme = useTheme();
+  const checkUpdates = useSelector((state: StoreState) => state.settings.checkUpdates);
+  const { available } = useUpdateCheck();
+  if (!available) {
+    return null;
+  }
+  return (
+    <List.Item
+      title="Check for new versions"
+      description="Once a day, through GitHub (which sees this computer's IP address)"
+      accessible={false}
+      right={(props) =>
+        <Switch
+          {...props}
+          color={theme.colors.primary}
+          value={checkUpdates === true}
+          onValueChange={(value) => dispatch(setSettings({ checkUpdates: value }) as any)}
         />
       }
     />
@@ -409,6 +436,7 @@ const SettingsScreen = function _SettingsScreen() {
           <EditorFontFamilyPreferenceSelector />
           <ViewerFontFamilyPreferenceSelector />
           <ViewModePreferenceSelector />
+          <UpdateCheckSetting />
         </List.Section>
         <CalendarAndTasksSettings />
         <List.Section>
@@ -444,24 +472,6 @@ const SettingsScreen = function _SettingsScreen() {
               description="View previously collected debug logs"
               onPress={() => {
                 navigation.navigate("DebugLogs");
-              }}
-            />
-            <List.Item
-              title="Download Updates"
-              description="Download and run app updates"
-              onPress={async () => {
-                try {
-                  const check = await Updates.checkForUpdateAsync();
-                  if (check.isAvailable) {
-                    dispatch(pushMessage({ message: "Dowloading update", severity: "info" }) as any);
-                    await Updates.fetchUpdateAsync();
-                    await Updates.reloadAsync();
-                  } else {
-                    dispatch(pushMessage({ message: "Already on most recent version", severity: "info" }) as any);
-                  }
-                } catch (e) {
-                  dispatch(pushMessage({ message: `Error: ${e.message}`, severity: "error" }) as any);
-                }
               }}
             />
           </List.Section>

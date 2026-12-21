@@ -468,6 +468,11 @@ export interface SettingsType {
   bookmarksFilter: string | null;
   bookmarksSort: "newest" | "oldest" | "title" | "site";
   logLevel: LogLevel;
+  // Whether the app checks for new versions once a day (through the local server): undefined until
+  // the user was asked
+  checkUpdates?: boolean;
+  // The new version whose notice the user dismissed
+  dismissedUpdate?: string;
   ranWizrd: boolean;
   theme: "auto" | "dark" | "light";
   fontSize: number;

@@ -2,7 +2,9 @@
 // answered by index.html, so that the app's own URLs (e.g. /settings/about) work when loaded directly.
 // /bookmark-title reads the title of a web page, /reminders takes the reminders, and /open-link takes the
 // links to open in the default browser, like desktop/serve.py does (with --open-links, which the install
-// uses by default; OPEN_LINKS=0 leaves it out).
+// uses by default; OPEN_LINKS=0 leaves it out). /latest-version is a stand-in for desktop/serve.py's
+// (which looks up the latest release): it answers LATEST_VERSION (default 99.0.0), and counts the
+// requests that would have contacted GitHub (GET /latest-version-asked).
 const http = require("http"), fs = require("fs"), path = require("path");
 const root = path.resolve(process.argv[2] || path.join(__dirname, "..", "web-build"));
 const port = Number(process.env.PORT || 8766);
@@ -26,6 +28,8 @@ let reminders = null;
 // The links the app asked to open (POST /open-link), which the tests read with GET /opened-links
 const openedLinks = [];
 const openLinks = process.env.OPEN_LINKS !== "0";
+const latestVersion = process.env.LATEST_VERSION || "99.0.0";
+let latestAsked = 0;
 
 http.createServer(async (req, res) => {
   if (req.url === "/reminders") {
@@ -65,6 +69,20 @@ http.createServer(async (req, res) => {
       openedLinks.push(url);
       res.writeHead(204).end();
     }
+    return;
+  }
+  if ((req.url === "/latest-version") || (req.url === "/latest-version?offline=1")) {
+    if (req.headers["x-ciphwren-request"] !== "version") {
+      res.writeHead(403).end();
+      return;
+    }
+    const offline = req.url.endsWith("offline=1");
+    latestAsked += (offline) ? 0 : 1;
+    res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({ latest: (offline) ? null : latestVersion }));
+    return;
+  }
+  if (req.url === "/latest-version-asked") {
+    res.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify(latestAsked));
     return;
   }
   if (req.url === "/opened-links") {

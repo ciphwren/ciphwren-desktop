@@ -135,6 +135,13 @@ sync what was changed, then log out there to remove them.
   times and places, which it keeps in `reminders.json` in the install directory (readable only by
   you) until they're shown, and empties when you log out. A reminder missed while the computer was
   asleep is shown when it wakes, if it's at most an hour late. Calendars you hide don't remind.
+- New versions: after logging in, the app asks once whether to check for them once a day (Settings →
+  General → "Check for new versions" changes it later). When it's on, the server looks up the latest
+  release the way `get.sh` does (one request to GitHub's `releases/latest`, which sees this computer's
+  IP address), at most once a day, and the app shows "Ciphwren Desktop X.Y.Z is out" in the sidebar
+  and About, with the release notes and a button that copies the update command (the same one as for
+  installing). Nothing is contacted while it's off. `serve.py --no-update-check` leaves the check out
+  altogether, and `--releases URL` looks elsewhere.
 - Notes, events, tasks and contacts you have opened stay available offline, but the browser needs the
   server running to load the app.
 

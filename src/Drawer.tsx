@@ -16,6 +16,7 @@ import ConfirmationDialog from "./widgets/ConfirmationDialog";
 import PrettyFingerprint from "./widgets/PrettyFingerprint";
 
 import LogoutDialog from "./components/LogoutDialog";
+import UpdateNotice from "./components/UpdateNotice";
 import { helpLinks, Logo } from "./components/Auth";
 
 import * as C from "./constants";
@@ -194,6 +195,7 @@ export default function Drawer(props: PropsType) {
           <Item key={x.title} label={x.title} icon={x.icon} external onPress={() => Linking.openURL(x.link)} />
         ))}
         <Text style={[styles.version, { color: theme.colors.disabled }]}>Version {version}</Text>
+        <UpdateNotice ask={loggedIn} />
       </ScrollView>
 
       {loggedIn && <FingerprintDialog visible={showFingerprint} onDismiss={() => setShowFingerprint(false)} />}

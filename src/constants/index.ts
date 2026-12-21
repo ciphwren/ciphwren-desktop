@@ -6,6 +6,9 @@ import { Platform } from "react-native";
 export const appName = "Ciphwren Desktop";
 export const sourceCode = "https://github.com/ciphwren/ciphwren-desktop";
 export const reportIssue = sourceCode + "/issues";
+// What updates the installed app (the same as installing it, see desktop/README.md)
+export const updateCommand = "curl -fsSL https://raw.githubusercontent.com/ciphwren/ciphwren-desktop/main/desktop/get.sh | sh";
+export const releaseNotes = (version: string) => `${sourceCode}/releases/tag/v${version}`;
 
 // The hosted Ciphwren service: its Etebase server is the default one (another can be set under
 // Advanced settings), and accounts on it are made on its dashboard.

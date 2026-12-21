@@ -29,7 +29,6 @@
     "expo-font": "~59.0.1",
     "expo-secure-store": "~59.0.1",
     "expo-splash-screen": "~59.0.3",
-    "expo-updates": "~59.0.1",
     "fflate": "^0.8.4",
     "highlight-words-core": "^2.0.0",
     "ical.js": "^2.2.1",
