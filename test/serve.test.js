@@ -2,7 +2,7 @@
 // them only from the app, shows each one when it's due with notify-send (here a stand-in that writes
 // down what it was given), once, also after the server was started again, and keeps them only
 // readable by the user. With --open-links, it opens the app's links (only web, email and phone links)
-// with xdg-open (a stand-in too).
+// with xdg-open (a stand-in too). /latest-version finds the latest release (from a stand-in for GitHub).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("fs");
@@ -140,4 +140,72 @@ test("with --open-links, the server opens the app's web, email and phone links i
   }
   await sleep(1000);
   assert.deepEqual(opened(dir).sort(), [["http://example.com/"], ["https://en.wikipedia.org/wiki/Spreewald?a=1&b=2#x"], ["mailto:someone@example.com"], ["tel:+301234567"]]);
+});
+
+// A stand-in for GitHub's releases: /latest redirects to the latest one's tag (as `tag`), counting the
+// requests
+function releases(tag) {
+  const server = http.createServer((req, res) => {
+    server.hits++;
+    if (req.url === "/releases/latest") {
+      res.writeHead(302, { Location: `/releases/tag/${tag}` }).end();
+    } else {
+      res.writeHead(200, { "Content-Type": "text/html" }).end("<!doctype html>");
+    }
+  });
+  server.hits = 0;
+  return new Promise((resolve) => server.listen(0, "127.0.0.1", () => resolve(server)));
+}
+
+test("/latest-version finds the latest release's version through the redirect, once a day", async (t) => {
+  const dir = setup();
+  const port = 18000 + Math.floor(Math.random() * 1000);
+  const github = await releases("v1.2.3");
+  const url = `http://127.0.0.1:${github.address().port}/releases`;
+  let server = await start(dir, port, ["--releases", url]);
+  t.after(() => {
+    server.kill();
+    github.close();
+    fs.rmSync(dir, { recursive: true, force: true });
+  });
+  const latest = async (where = "/latest-version", headers = { "X-Ciphwren-Request": "version" }) => {
+    const answer = await request(port, "GET", where, undefined, headers);
+    return (answer.status === 200) ? JSON.parse(answer.body).latest : answer.status;
+  };
+
+  // Only from the app: with its header, for its own host name
+  assert.equal(await latest("/latest-version", {}), 403);
+  assert.equal(await latest("/latest-version", { "X-Ciphwren-Request": "version", Host: "attacker.example.com" }), 403);
+  // Offline: only what was found already, nothing is fetched
+  assert.equal(await latest("/latest-version?offline=1"), null);
+  assert.equal(github.hits, 0);
+
+  assert.equal(await latest(), "1.2.3");
+  const hits = github.hits;
+  assert.equal(await latest(), "1.2.3");
+  assert.equal(await latest("/latest-version?offline=1"), "1.2.3");
+  assert.equal(github.hits, hits, "kept, not looked up again");
+
+  // A tag that isn't a version
+  for (const tag of ["nightly", "v1.2.3-rc1", "v1.2"]) {
+    server.kill();
+    await sleep(300);
+    const other = await releases(tag);
+    server = await start(dir, port, ["--releases", `http://127.0.0.1:${other.address().port}/releases`]);
+    assert.equal(await latest(), null, tag);
+    other.close();
+  }
+
+  // No network (nothing answers there)
+  server.kill();
+  await sleep(300);
+  server = await start(dir, port, ["--releases", "http://127.0.0.1:9/releases"]);
+  assert.equal(await latest(), null);
+
+  // Left out
+  server.kill();
+  await sleep(300);
+  server = await start(dir, port, ["--no-update-check"]);
+  assert.equal(await latest(), 404);
+  assert.equal(await latest("/latest-version?offline=1"), 404);
 });

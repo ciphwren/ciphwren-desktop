@@ -7,7 +7,8 @@ bookmarks, which the browser doesn't let the app do itself. /reminders takes the
 reminders of events and tasks that are due soon, which this shows as notifications of the computer
 when it's time (also while the app's window is closed). With --open-links, /open-link opens links of
 the app in the computer's default browser (for when the app's window is in a browser profile of its
-own). Installed and started by install.sh."""
+own). /latest-version tells the app the latest release's version (found at most once a day, and only
+when the app asks, which it does only when the user said yes). Installed and started by install.sh."""
 import argparse
 import functools
 import html
@@ -76,6 +77,46 @@ def page_title(url):
              or re.search(r"<title[^>]*>([^<]*)</title>", text, re.I))
     title = re.sub(r"\s+", " ", html.unescape(match.group(1))).strip() if match else ""
     return title[:500] or None
+
+
+RELEASE_VERSION = re.compile(r"^\d+\.\d+\.\d+$")
+
+
+class LatestVersion:
+    """The version of the latest release, found the way get.sh does: RELEASES/latest redirects to the
+    page of its tag (no API, which has rate limits; drafts and pre-releases are skipped). Kept for a
+    day (an hour when it couldn't be found), so that windows and reloads don't add requests."""
+
+    keep = 24 * 3600
+    keep_failed = 3600
+    lock = threading.Lock()
+
+    def __init__(self, releases):
+        self.releases = releases.rstrip("/")
+        # (version or None, when it was looked for)
+        self.found = None
+
+    def find(self):
+        request = urllib.request.Request(self.releases + "/latest", method="HEAD", headers={"User-Agent": "Ciphwren Desktop"})
+        with opener.open(request, timeout=10) as response:
+            url = response.geturl()
+        match = re.search(r"/tag/v?([^/?#]+)$", urllib.parse.urlsplit(url).path)
+        version = urllib.parse.unquote(match.group(1)) if match else ""
+        return version if RELEASE_VERSION.match(version) else None
+
+    def get(self, now, offline=False):
+        """The latest version (or None). Offline, only the one found already (nothing is fetched)."""
+        with self.lock:
+            if self.found and (now - self.found[1] < (self.keep if self.found[0] else self.keep_failed)):
+                return self.found[0]
+            if offline:
+                return None
+            try:
+                version = self.find()
+            except (OSError, ValueError, urllib.error.URLError):
+                version = None
+            self.found = (version, now)
+            return version
 
 
 class Reminders:
@@ -241,6 +282,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     # Set by main()
     reminders = None
     open_links = False
+    # (None with --no-update-check)
+    latest_version = None
 
     # Whether the request comes from the app: it's for this server's own name, and has the header (a
     # page of another site can't send it without asking first, which this server doesn't allow)
@@ -309,9 +352,27 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             return
         self.send_no_content()
 
+    def send_json(self, data):
+        body = json.dumps(data).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
     def do_GET(self):
         if self.path.startswith("/bookmark-title?"):
             self.bookmark_title()
+        elif self.path in ("/latest-version", "/latest-version?offline=1"):
+            # (?offline=1: whether there is such a thing, and what was found already, without fetching)
+            if not self.latest_version:
+                self.send_error(404, "Not Found")
+                return
+            if not self.from_app("version"):
+                self.send_error(403, "Forbidden")
+                return
+            self.send_json({"latest": self.latest_version.get(time.time(), offline=self.path.endswith("offline=1"))})
         elif self.path == "/open-link":
             # (the app asks whether this server opens its links)
             if not self.open_links:
@@ -320,13 +381,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             if not self.from_app("open"):
                 self.send_error(403, "Forbidden")
                 return
-            body = json.dumps({"enabled": True}).encode()
-            self.send_response(200)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(body)))
-            self.send_header("Cache-Control", "no-store")
-            self.end_headers()
-            self.wfile.write(body)
+            self.send_json({"enabled": True})
         else:
             super().do_GET()
 
@@ -344,13 +399,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             title = page_title(url)
         except (OSError, ValueError, urllib.error.URLError):
             title = None
-        body = json.dumps({"title": title}).encode()
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-store")
-        self.end_headers()
-        self.wfile.write(body)
+        self.send_json({"title": title})
 
     def send_head(self):
         if self.headers.get("Host", "").lower() not in self.allowed_hosts:
@@ -383,11 +432,15 @@ def main():
     parser.add_argument("--dir", required=True, help="the web build to serve")
     parser.add_argument("--reminders", help="the file the reminders that are due soon are kept in (default: only in memory)")
     parser.add_argument("--open-links", action="store_true", help="open the app's links in the default browser (/open-link)")
+    parser.add_argument("--releases", default="https://github.com/ciphwren/ciphwren-desktop/releases",
+                        help="where the releases are, for /latest-version (RELEASES/latest redirects to the latest one's tag)")
+    parser.add_argument("--no-update-check", action="store_true", help="leave out /latest-version (e.g. where updates come from elsewhere)")
     parser.add_argument("--check-every", type=float, default=15, help=argparse.SUPPRESS)
     args = parser.parse_args()
     Handler.allowed_hosts = {f"localhost:{args.port}", f"127.0.0.1:{args.port}"}
     Handler.reminders = Reminders(args.reminders)
     Handler.open_links = args.open_links
+    Handler.latest_version = None if args.no_update_check else LatestVersion(args.releases)
     threading.Thread(target=show_reminders, args=(Handler.reminders, args.check_every), daemon=True).start()
     handler = functools.partial(Handler, directory=args.dir)
     server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler)

@@ -7,8 +7,6 @@ import { View, Linking, Clipboard } from "react-native";
 import { Button, Text, Paragraph, HelperText } from "react-native-paper";
 import { List } from "immutable";
 
-import * as Updates from "expo-updates";
-
 import * as Etebase from "etebase";
 
 import { StoreState, persistor, store } from "./store";
@@ -83,7 +81,7 @@ function SessionExpiredDialog() {
           dispatch(logout(etebase) as any);
           await dispatch(login(replaced) as any);
           await persistor.flush();
-          Updates.reloadAsync();
+          window.location.reload();
         }}
         onCancel={() => {
           dispatch(popError() as any);
@@ -172,12 +170,12 @@ function ErrorBoundaryInner(props: React.PropsWithChildren<{ error: Error | unde
           <View style={{ marginVertical: 15, flexDirection: "row", justifyContent: "space-evenly", flexWrap: "wrap" }}>
             <Button mode="contained" style={buttonStyle} onPress={() => reportCrash(error)}>Report Bug</Button>
             <Button mode="contained" style={buttonStyle} onPress={() => Clipboard.setString(content)}>Copy Text</Button>
-            <Button mode="contained" style={buttonStyle} onPress={() => Updates.reloadAsync()}>Reload App</Button>
+            <Button mode="contained" style={buttonStyle} onPress={() => window.location.reload()}>Reload App</Button>
             <Button mode="contained" style={buttonStyle} onPress={async () => {
               store.dispatch(setSettings({ logLevel: LogLevel.Debug }));
               persistor.persist();
               await persistor.flush();
-              Updates.reloadAsync();
+              window.location.reload();
             }}>Enable Logging &amp; Reload</Button>
             <Button disabled={!etesync} mode="contained" style={buttonStyle} onPress={() => setShowLogout(true)}>Logout &amp; Reload</Button>
           </View>
@@ -185,7 +183,7 @@ function ErrorBoundaryInner(props: React.PropsWithChildren<{ error: Error | unde
         </Container>
         <LogoutDialog visible={showLogout} onDismiss={(loggedOut) => {
           if (loggedOut) {
-            Updates.reloadAsync();
+            window.location.reload();
           }
           setShowLogout(false);
         }}

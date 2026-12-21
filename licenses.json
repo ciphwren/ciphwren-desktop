@@ -65,11 +65,6 @@
       "repository": "https://github.com/expo/expo",
       "publisher": "650 Industries, Inc."
     },
-    "expo-updates": {
-      "licenses": "MIT",
-      "repository": "https://github.com/expo/expo",
-      "publisher": "650 Industries, Inc."
-    },
     "fflate": {
       "licenses": "MIT",
       "repository": "https://github.com/101arrowz/fflate",

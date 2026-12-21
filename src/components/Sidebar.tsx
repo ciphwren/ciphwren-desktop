@@ -16,6 +16,7 @@ import { usePendingCount } from "../SyncGate";
 import { useCredentials } from "../credentials";
 import { externalMenuItems, FingerprintDialog } from "../Drawer";
 import LogoutDialog from "./LogoutDialog";
+import UpdateNotice from "./UpdateNotice";
 import Menu from "../widgets/Menu";
 import MenuItem from "../widgets/MenuItem";
 import { noSelectWhile, ResizeHandle, useSearchQuery, useSidebarResize, useWideNavigation } from "./WideLayout";
@@ -601,6 +602,7 @@ export default function Sidebar() {
         <SectionList section={(section === "other") ? lastSection.current : section} inSection={section !== "other"} onPimScreen={onPimScreen} />
       </ScrollView>
 
+      <UpdateNotice ask />
       <View style={[styles.footer, { borderTopColor: borderColor }]}>
         <TouchableRipple
           accessibilityRole="button"

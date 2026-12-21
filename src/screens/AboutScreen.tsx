@@ -8,6 +8,7 @@ import { Title } from "../widgets/Typography";
 import Container from "../widgets/Container";
 import Link from "../widgets/Link";
 import { Logo } from "../components/Auth";
+import UpdateNotice from "../components/UpdateNotice";
 
 import * as C from "../constants";
 import { useTheme } from "../theme";
@@ -53,6 +54,7 @@ export default function AboutScreen() {
             <Logo size={72} />
           </View>
           <Title style={{ textAlign: "center" }}>{C.appName} {version}</Title>
+          <UpdateNotice />
           <Link
             to={C.website}
             external
