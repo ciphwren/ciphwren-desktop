@@ -473,6 +473,8 @@ export interface SettingsType {
   checkUpdates?: boolean;
   // The new version whose notice the user dismissed
   dismissedUpdate?: string;
+  // The new version whose notice the user put off ("Later"), and until when (ms)
+  laterUpdate?: { version: string, until: number };
   ranWizrd: boolean;
   theme: "auto" | "dark" | "light";
   fontSize: number;

@@ -3,7 +3,7 @@
 
 // A quiet notice (no dialog, it doesn't take the focus) about new versions: first whether to check for
 // them once a day (asked once), then, when a newer release is out, its version with the release notes,
-// the command that updates the app, and a way to dismiss it for that version.
+// the command that updates the app, and ways to put it off for a few days or dismiss it for that version.
 
 import { Linking, StyleSheet, View } from "react-native";
 import { Button, Text } from "react-native-paper";
@@ -15,11 +15,15 @@ import { useUpdateCheck } from "../updateCheck";
 import * as C from "../constants";
 import { useTheme } from "../theme";
 
+// How long "Later" hides the notice of a version
+const laterFor = 3 * 24 * 3600 * 1000;
+
 export default function UpdateNotice(props: { ask?: boolean }) {
   const dispatch = useDispatch();
   const theme = useTheme();
   const checkUpdates = useSelector((state: StoreState) => state.settings.checkUpdates);
   const dismissed = useSelector((state: StoreState) => state.settings.dismissedUpdate);
+  const later = useSelector((state: StoreState) => state.settings.laterUpdate);
   const { available, newer } = useUpdateCheck();
 
   if (!available) {
@@ -39,7 +43,8 @@ export default function UpdateNotice(props: { ask?: boolean }) {
       </View>
     );
   }
-  if (!newer || (dismissed === newer)) {
+  // (the notice is drawn again when the check is asked again, every few hours, so it comes back)
+  if (!newer || (dismissed === newer) || ((later?.version === newer) && (Date.now() < later.until))) {
     return null;
   }
 
@@ -58,6 +63,7 @@ export default function UpdateNotice(props: { ask?: boolean }) {
       <View style={styles.buttons}>
         <Button {...button} onPress={() => Linking.openURL(C.releaseNotes(newer))}>What's new</Button>
         <Button {...button} onPress={copy}>Copy update command</Button>
+        <Button {...button} textColor={theme.colors.textMuted} onPress={() => dispatch(setSettings({ laterUpdate: { version: newer, until: Date.now() + laterFor } }) as any)}>Later</Button>
         <Button {...button} textColor={theme.colors.textMuted} onPress={() => dispatch(setSettings({ dismissedUpdate: newer }) as any)}>Dismiss</Button>
       </View>
     </View>

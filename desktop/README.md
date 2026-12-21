@@ -140,8 +140,9 @@ sync what was changed, then log out there to remove them.
   release the way `get.sh` does (one request to GitHub's `releases/latest`, which sees this computer's
   IP address), at most once a day, and the app shows "Ciphwren Desktop X.Y.Z is out" in the sidebar
   and About, with the release notes and a button that copies the update command (the same one as for
-  installing). Nothing is contacted while it's off. `serve.py --no-update-check` leaves the check out
-  altogether, and `--releases URL` looks elsewhere.
+  installing). "Later" hides it for three days, "Dismiss" for that version. Nothing is contacted
+  while it's off. `serve.py --no-update-check` leaves the check out altogether, and `--releases URL`
+  looks elsewhere.
 - Notes, events, tasks and contacts you have opened stay available offline, but the browser needs the
   server running to load the app.
 
