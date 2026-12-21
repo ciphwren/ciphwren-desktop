@@ -33,6 +33,10 @@
 * Deleting a note doesn't ask anymore: it leaves at once and "Note deleted" is shown with Undo, and it's only deleted after 8 seconds. Bookmarks work the same, and Undo now leaves a bookmark exactly as it was instead of saving it again as a new one
 * Notes has its own address, `/notes`, like the other sections
 * The app opens on the calendar: `/` (what the launcher opens) and logging in go to it
+* New versions: the app asks once whether to check for them once a day (through the local server, which asks GitHub like the installer does; Settings → General turns it on or off). A newer release is shown in the sidebar and About with its release notes and the command that updates the app, and "Later" (three days) or "Dismiss" (that version) hide it
+* The "Download Updates" item of Settings → Debugging, which could never find an update, is gone
+* Uses etebase-js 0.44.4, from github.com/ciphwren/etebase-js
+* An install from before the rename (`~/.local/share/etesync-desktop`) is moved to `~/.local/share/ciphwren-desktop` by the update, its window's profile included; close the app's window before updating
 
 ## Version 1.9.0
 * New notes open right away: the title is written in the bar at the top, and the notebook is chosen next to it (or under it on phones). This replaces the screens to edit the properties of a note and to move it
