@@ -51,8 +51,9 @@ const askEvery = 3 * 3600 * 1000;
 // Shared by every screen that shows it, so they ask once
 let asked: { at: number, offline: boolean, answer: Promise<string | null | undefined> } | undefined;
 
-function ask(offline: boolean) {
-  if (!asked || (Date.now() - asked.at > askEvery) || (asked.offline && !offline)) {
+// (again: the interval's tick, which mustn't find the answer it made itself still fresh)
+function ask(offline: boolean, again = false) {
+  if (!asked || (Date.now() - asked.at > ((again) ? askEvery / 2 : askEvery)) || (asked.offline && !offline)) {
     asked = { at: Date.now(), offline, answer: fetchLatestVersion(offline) };
   }
   return asked.answer;
@@ -81,9 +82,9 @@ export function useUpdateCheck(): UpdateCheck {
       return undefined;
     }
     let mounted = true;
-    const update = () => ask(!enabled).then((x) => mounted && setAnswer({ available: x !== undefined, latest: x }));
+    const update = (again = false) => ask(!enabled, again).then((x) => mounted && setAnswer({ available: x !== undefined, latest: x }));
     update();
-    const interval = (enabled) ? setInterval(update, askEvery) : undefined;
+    const interval = (enabled) ? setInterval(() => update(true), askEvery) : undefined;
     return () => {
       mounted = false;
       clearInterval(interval);
