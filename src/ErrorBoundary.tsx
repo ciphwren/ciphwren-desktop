@@ -7,7 +7,6 @@ import { View, Linking, Clipboard } from "react-native";
 import { Button, Text, Paragraph, HelperText } from "react-native-paper";
 import { List } from "immutable";
 
-
 import * as Etebase from "etebase";
 
 import { StoreState, persistor, store } from "./store";
