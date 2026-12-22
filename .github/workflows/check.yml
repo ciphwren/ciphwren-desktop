@@ -62,7 +62,9 @@ jobs:
       # events without a time zone
       TZ: Europe/Berlin
       E2E_SHARD: ${{ matrix.part }}/3
-    timeout-minutes: 40
+    # A part takes about 17 minutes, but a slow runner once took five times as long to build and
+    # twice as long for the tests (40 minutes in all), and was cut off before the end
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -304,7 +304,8 @@ exports.session = async (browser, tag, viewport = { width: 900, height: 700 }, o
   };
   // Ends the first-run wizard of a new account, which goes to the calendar, and goes on from the notes
   s.finish = async () => {
-    await btn(/^finish$/i).click();
+    // (the wizard shows it once the first sync is done, which can take long on a slow machine)
+    await btn(/^finish$/i).click({ timeout: 30000 });
     await p.waitForURL((u) => u.pathname !== "/account-wizard", { timeout: 20000 }); await settle(6000);
     s.landedOn = new URL(p.url()).pathname;
     await p.goto(config.appUrl + "/notes"); await settle(4000);
