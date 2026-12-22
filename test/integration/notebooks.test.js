@@ -5,15 +5,24 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { newAccount, network, device, serverNotebooks } = require("./lib");
 
-test("a notebook made offline, with a note in it, is uploaded when back online", async (t) => {
-  const account = await newAccount("nb-offline");
+// Two devices of the account on a network of their own, closed when the test ends (also when making
+// the second one fails)
+async function devices(t, account) {
   const net = await network();
-  const A = await device(account, net);
-  const B = await device(account, net);
+  const made = [];
   t.after(async () => {
-    A.close(); B.close();
+    for (const d of made) {
+      d.close();
+    }
     await net.close();
   });
+  made.push(await device(account, net));
+  made.push(await device(account, net));
+  return { net, A: made[0], B: made[1] };
+}
+
+test("a notebook made offline, with a note in it, is uploaded when back online", async (t) => {
+  const { net, A, B } = await devices(t, await newAccount("nb-offline"));
   await A.sync(); await B.sync();
 
   net.cut();
@@ -32,13 +41,7 @@ test("a notebook made offline, with a note in it, is uploaded when back online",
 // Two devices of a new account, both synced, with a notebook "Base" made on A and seen by B
 async function twoDevices(t, prefix) {
   const account = await newAccount(prefix);
-  const net = await network();
-  const A = await device(account, net);
-  const B = await device(account, net);
-  t.after(async () => {
-    A.close(); B.close();
-    await net.close();
-  });
+  const { net, A, B } = await devices(t, account);
   const uid = await A.createNotebook({ name: "Base" });
   await A.sync(); await B.sync();
   return { account, net, A, B, uid };

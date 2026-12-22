@@ -12,7 +12,7 @@
     "typecheck": "tsc --noEmit -p .",
     "lint": "eslint src e2e",
     "test": "node --test \"test/*.test.js\"",
-    "test:integration": "node --test \"test/integration/*.test.js\"",
+    "test:integration": "node --test --test-timeout=60000 \"test/integration/*.test.js\"",
     "check": "bash scripts/check-names.sh && npm run typecheck && npm run lint && npm test"
   },
   "dependencies": {

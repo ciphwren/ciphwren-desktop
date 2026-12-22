@@ -103,17 +103,18 @@ jobs:
       - name: Wait for the test server
         run: timeout 120 sh -c 'until curl -sf -o /dev/null http://127.0.0.1:3735/api/v1/authentication/is_etebase/; do sleep 2; done'
 
-      # The sync tests without a browser (test/integration/), against the same server: in one part only
-      - name: Sync tests
-        if: matrix.part == 1
-        run: npm run test:integration
-
       - name: Run the tests
         working-directory: e2e
         run: |
           node serve.js &
           node setup.js
           node run.js
+
+      # The sync tests without a browser (test/integration/), against the same server: in one part
+      # only, also when the browser tests failed
+      - name: Sync tests
+        if: matrix.part == 1 && !cancelled()
+        run: npm run test:integration
 
       - name: Show the logs of the test server
         if: failure()

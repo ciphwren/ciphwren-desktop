@@ -63,6 +63,13 @@ exports.device = async (account, network) => {
   const child = fork(path.join(__dirname, "device.js"), { stdio: ["ignore", "inherit", "inherit", "ipc"] });
   const waiting = new Map();
   let next = 0;
+  // (a device that ends, e.g. crashed, fails what it was asked instead of leaving the test waiting)
+  child.on("exit", (code) => {
+    for (const { reject } of waiting.values()) {
+      reject(new Error(`the device ended (${code})`));
+    }
+    waiting.clear();
+  });
   child.on("message", ({ id, result, error }) => {
     const { resolve, reject } = waiting.get(id);
     waiting.delete(id);
@@ -77,7 +84,12 @@ exports.device = async (account, network) => {
     // (not "then": the device isn't a promise)
     get: (target, key) => (key in target) ? target[key] : (key === "then") ? undefined : (args) => call(key, args),
   });
-  await device.login({ username: account.username, password: account.password, serverUrl: network.url });
+  try {
+    await device.login({ username: account.username, password: account.password, serverUrl: network.url });
+  } catch (e) {
+    device.close();
+    throw e;
+  }
   return device;
 };
 
