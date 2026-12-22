@@ -16,7 +16,9 @@ run(async () => {
     check(`${url} is refused`, t.includes(expected) && t.includes("New here?"));
   }
   await A.vis('input[aria-label="Server URL"]').fill(config.serverUrl);
-  await A.btn(/^log in$/i).click(); await A.settle(8000);
+  await A.btn(/^log in$/i).click();
+  // (logging in derives the key from the password, which takes much longer on a slow machine)
+  await A.p.waitForURL((u) => u.pathname !== "/login", { timeout: 30000 }).catch(() => {}); await A.settle(8000);
   check("the test server is accepted, and the app opens on the calendar", new URL(A.p.url()).pathname === "/calendar", A.p.url());
   await A.p.goto(config.appUrl + "/notes"); await A.settle(4000);
   check("its notes are there", await A.has(name));
