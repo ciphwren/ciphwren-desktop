@@ -1,6 +1,6 @@
 // Coming back to the app (its window or tab shown again) syncs, so what changed elsewhere in the
 // meantime is there without pressing sync. On wide screens, where the notes column has the sync.
-const { launch, session, run, check, unique, api } = require("../lib");
+const { launch, session, run, check, unique, api, waitFor } = require("../lib");
 
 // Hides the page or shows it again, the way the browser does when the window is minimised or another
 // tab is chosen
@@ -22,7 +22,7 @@ run(async () => {
   await api.addNote("My Notes", name, "While the app was in the background");
   check("the note isn't there while the app is hidden", !(await A.has(name)));
 
-  await setVisible(p, true); await wait(6000);
+  await setVisible(p, true); await waitFor(() => A.has(name));
   check("coming back syncs, and the note is listed", await A.has(name), (await A.text()).slice(0, 400));
   await A.open(name);
   check("and it opens with its text", (await A.viewerText()).includes("While the app was in the background"), await A.text());

@@ -16,7 +16,7 @@ run(async () => {
   await A.open(name);
   check("reopened offline, it shows its content", (await A.noteText()) === "written offline");
   await A.back();
-  await A.ctx.setOffline(false); await A.wait(8000);
+  await A.ctx.setOffline(false); await A.uploaded();
   check("back online, it's uploaded", (await A.syncLabel()) === "Sync", await A.syncLabel());
   const B = await session(b, "B");
   await B.login();

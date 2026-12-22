@@ -355,6 +355,10 @@ exports.session = async (browser, tag, viewport = { width: 900, height: 700 }, o
     return found;
   };
   s.syncLabel = () => p.evaluate(() => [...document.querySelectorAll('[aria-label^="Sync"]')].filter((e) => e.offsetParent).map((e) => e.getAttribute("aria-label")).join("|"));
+  // Waits until nothing waits to be uploaded (e.g. after going back online, which syncs by itself);
+  // false if it didn't come to that. Only where something was waiting: the label is the same before
+  // a sync started.
+  s.uploaded = (seconds = 30) => exports.waitFor(async () => (await s.syncLabel()) === "Sync", seconds);
   s.shot = (name) => p.screenshot({ path: `${name}-${tag}.png` });
 
   // Creates a note with the "New" button of the notes list, which opens it in the editor, with the

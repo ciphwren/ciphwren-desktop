@@ -1,6 +1,6 @@
 // A note's title and notebook are changed in the note itself, above its content: the notebook (and
 // the date) and under it the title. New notes open there right away.
-const { launch, session, run, check, api, unique, Etebase } = require("../lib");
+const { launch, session, run, check, api, unique, Etebase, waitFor } = require("../lib");
 
 // The notes on the server, by notebook: { notebook: { name: content } }, without the deleted ones
 async function serverNotes(notebooks) {
@@ -51,16 +51,17 @@ run(async () => {
     check(`${tag}: choosing the notebook of the new note`, (await A.notebookOfNote()) === first, await A.notebookOfNote());
     await title.fill("Groceries " + n); await title.press("Enter"); await A.wait(300);
     check(`${tag}: enter in the title goes on to the content`, await A.p.evaluate(() => document.activeElement?.tagName) === "TEXTAREA");
-    await A.p.keyboard.type("milk and bread"); await A.wait(5000);
+    await A.p.keyboard.type("milk and bread"); await A.wait(1500);
     await A.back(); await A.settle(6000);
-    let saved = await notes();
+    let saved;
+    await waitFor(async () => (saved = await notes())[first]["Groceries " + n] === "milk and bread");
     check(`${tag}: the new note is saved with its title and content`, saved[first]["Groceries " + n] === "milk and bread", saved);
 
     // Without a title it's named after its first line
     await A.createNote(undefined, first);
-    await (await A.editor()).fill("# Ideas for " + n + "\n\nmore text"); await A.wait(5000);
+    await (await A.editor()).fill("# Ideas for " + n + "\n\nmore text"); await A.wait(1500);
     await A.back(); await A.settle(6000);
-    saved = await notes();
+    await waitFor(async () => (saved = await notes())[first]["Ideas for " + n] !== undefined);
     check(`${tag}: a note without a title is named after its first line`, saved[first]["Ideas for " + n] === "# Ideas for " + n + "\n\nmore text", Object.keys(saved[first]));
 
     // View mode: the title and notebook are shown, but can't be changed
@@ -71,11 +72,11 @@ run(async () => {
     // Renaming a note in the editor
     await (await A.editor());
     check(`${tag}: in the editor the title can be changed`, (await title.inputValue()) === "Existing " + n);
-    await title.fill("Renamed " + n); await A.wait(5000);
+    await title.fill("Renamed " + n); await A.wait(1500);
     await A.btn(/^view mode$/i).click(); await A.settle(1000);
     check(`${tag}: the new title is shown`, await A.p.getByText("Renamed " + n, { exact: true }).locator("visible=true").count() > 0);
     await A.back(); await A.settle(6000);
-    saved = await notes();
+    await waitFor(async () => (saved = await notes())[first]["Renamed " + n] !== undefined);
     check(`${tag}: and saved, with the content as it was`, saved[first]["Renamed " + n] === "an existing note" && !("Existing " + n in saved[first]), Object.keys(saved[first]));
 
     // Moving it to another notebook

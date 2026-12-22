@@ -3,7 +3,7 @@
 // (a long press and "Pin selected", the Pin button of a note, another device, pinning offline while
 // the note is changed elsewhere) and on wide screens (the notes column, ctrl-click and "Pin selected",
 // the pin of the note's bar, folding the pinned notes away). It uses an account of its own.
-const { launch, session, run, check, api, unique, config, Etebase } = require("../lib");
+const { launch, session, run, check, api, unique, config, Etebase, waitFor } = require("../lib");
 
 run(async () => {
   const n = unique();
@@ -46,7 +46,8 @@ run(async () => {
   // Pinning from the note itself
   await A.back();
   await A.open(two);
-  await A.btn(/^pin note$/i).click(); await A.wait(6000);
+  await A.btn(/^pin note$/i).click();
+  await waitFor(async () => (await api.noteMeta("My Notes", two))?.pinned === true);
   check("the pin button of a note pins it on the server", (await api.noteMeta("My Notes", two))?.pinned === true);
   const unpin = A.p.getByRole("button", { name: /^unpin note$/i }).locator("visible=true");
   check("then it's an unpin button, shown as pressed", (await unpin.count() === 1) && ((await unpin.first().getAttribute("aria-pressed")) === "true"));
@@ -59,7 +60,8 @@ run(async () => {
   check("another device shows both of them as pinned", await pinnedCard(B, one).count() === 1 && await pinnedCard(B, two).count() === 1);
   await pinnedCard(B, two).first().click(); await B.settle(2500);
   check("and they open there", (await B.viewerText()).includes("content of " + two));
-  await B.btn(/^unpin note$/i).click(); await B.wait(6000);
+  await B.btn(/^unpin note$/i).click();
+  await waitFor(async () => !("pinned" in ((await api.noteMeta("My Notes", two)) ?? { pinned: true })));
   const metaTwo = await api.noteMeta("My Notes", two);
   check("unpinning a note unpins it on the server (without a \"pinned\" key)", metaTwo && !("pinned" in metaTwo), metaTwo);
   await B.back();
@@ -71,7 +73,7 @@ run(async () => {
   await longPress(three);
   await A.btn(/^pin selected$/i).click(); await A.settle(1500);
   await api.setNoteContent("My Notes", three, "changed elsewhere");
-  await A.ctx.setOffline(false); await A.wait(4000);
+  await A.ctx.setOffline(false); await A.uploaded();
   await A.sync(); await A.sync();
   check("the note pinned offline is pinned on the server", (await api.noteMeta("My Notes", three))?.pinned === true, await api.noteMeta("My Notes", three));
   check("with the content from elsewhere", (await api.noteContent("My Notes", three)) === "changed elsewhere");

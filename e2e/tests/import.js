@@ -1,6 +1,6 @@
 // Importing notes from the settings: a zip with a folder for every notebook and a Markdown file for
 // every note (as the export makes it). The notes have to be on the server, in their notebooks.
-const { launch, session, run, check, api, unique, config, Etebase } = require("../lib");
+const { launch, session, run, check, api, unique, config, Etebase, waitFor } = require("../lib");
 const { zipSync, strToU8 } = require("fflate");
 
 // The notes of a notebook on the server, by name (without the deleted ones), or undefined without it
@@ -57,7 +57,7 @@ run(async () => {
   const message = await importZip();
   check("it says how many notes were imported", /^Imported 5 notes, (2|3) new notebooks/.test(message), message);
   // (the import uploads them by itself)
-  await A.wait(8000);
+  await waitFor(async () => Object.keys((await serverNotes(first)) ?? {}).length === 2);
 
   const one = await serverNotes(first);
   check("a folder becomes a notebook, with its notes", !!one && JSON.stringify(Object.keys(one).sort()) === JSON.stringify([`One ${n}`, `Two ${n}`]), one);
@@ -74,7 +74,8 @@ run(async () => {
   // Importing it again doesn't add them twice
   const again = await importZip();
   check("imported again: nothing new, it says they're there", again === "Imported 0 notes, 5 already there", again);
-  await A.wait(6000);
+  // (nothing new was made, so there's nothing to upload)
+  await A.settle(3000);
   check("and the notebooks have them once", Object.keys(await serverNotes(first)).length === 2 && Object.keys(await serverNotes(second)).length === 1);
 
   // The app shows them

@@ -17,7 +17,7 @@ run(async () => {
   check("a note in it is listed", await A.has("note in " + nb));
   check("both wait to be uploaded", (await A.syncLabel()).includes("2 not uploaded"), await A.syncLabel());
 
-  await A.ctx.setOffline(false); await A.wait(9000);
+  await A.ctx.setOffline(false); await A.uploaded();
   check("back online, they're uploaded", (await A.syncLabel()) === "Sync", await A.syncLabel());
   await B.sync(); await B.tab("Notebooks");
   check("the other device has the notebook", await B.has(nb));
@@ -30,7 +30,7 @@ run(async () => {
   await A.home();
   check("renamed offline", await A.has(nb + " renamed"));
   check("the rename waits to be uploaded", (await A.syncLabel()).includes("1 not uploaded"), await A.syncLabel());
-  await A.ctx.setOffline(false); await A.wait(9000);
+  await A.ctx.setOffline(false); await A.uploaded();
   await B.home(); await B.sync();
   check("the rename is uploaded", (await A.syncLabel()) === "Sync", await A.syncLabel());
   check("the other device has the new name", await B.has(nb + " renamed"));
@@ -39,7 +39,7 @@ run(async () => {
   await A.ctx.setOffline(true); await A.settle(800);
   await A.renameNotebook(nb + " renamed", nb + " A-name");
   await B.renameNotebook(nb + " renamed", nb + " B-name"); await B.settle(4000);
-  await A.ctx.setOffline(false); await A.wait(10000);
+  await A.ctx.setOffline(false); await A.uploaded();
   await A.home(); await B.home(); await B.sync();
   check("conflicting renames: nothing left to upload", (await A.syncLabel()) === "Sync", await A.syncLabel());
   check("A keeps its name", await A.has(nb + " A-name"));
@@ -50,7 +50,7 @@ run(async () => {
   await A.home();
   check("deleted offline, it's gone", !(await A.has(nb + " A-name")));
   check("the deletion waits to be uploaded", (await A.syncLabel()).includes("1 not uploaded"), await A.syncLabel());
-  await A.ctx.setOffline(false); await A.wait(9000);
+  await A.ctx.setOffline(false); await A.uploaded();
   await B.sync();
   check("the deletion is uploaded", (await A.syncLabel()) === "Sync", await A.syncLabel());
   check("and the notebook is gone on the other device", !(await B.has(nb + " A-name")));
@@ -62,7 +62,8 @@ run(async () => {
   check("a notebook made offline is listed", await A.has("Ghost " + n));
   await A.deleteNotebook("Ghost " + n); await A.home();
   check("and deleted again, nothing waits to be uploaded", !(await A.has("Ghost " + n)) && (await A.syncLabel()) === "Sync", await A.syncLabel());
-  await A.ctx.setOffline(false); await A.wait(8000);
+  // (nothing waits to be uploaded, so there's nothing to wait for but the sync of coming back)
+  await A.ctx.setOffline(false); await A.settle(3000);
   await B.sync();
   check("it never reaches the other device", !(await B.has("Ghost " + n)));
   const etebase = await api.login();
