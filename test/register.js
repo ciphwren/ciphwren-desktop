@@ -57,6 +57,22 @@ const stubs = {
   "localforage": asModule(storage),
 };
 
+// The app's own files with a web version (name.web.ts), which the web build uses in place of them, as
+// the bundler does (e.g. sessionKey.web.ts: browsers keep no key in a secure storage)
+const src = require("path").join(__dirname, "..", "src") + require("path").sep;
+const resolve = Module._resolveFilename;
+Module._resolveFilename = function (request, parent, ...rest) {
+  if (request.startsWith(".") && parent?.filename?.startsWith(src)) {
+    for (const ext of [".web.ts", ".web.tsx"]) {
+      const web = require("path").resolve(require("path").dirname(parent.filename), request + ext);
+      if (fs.existsSync(web)) {
+        return web;
+      }
+    }
+  }
+  return resolve.call(this, request, parent, ...rest);
+};
+
 const load = Module._load;
 Module._load = function (request, parent, isMain) {
   if (Object.prototype.hasOwnProperty.call(stubs, request)) {

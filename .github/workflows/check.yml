@@ -110,6 +110,12 @@ jobs:
           node setup.js
           node run.js
 
+      # The sync tests without a browser (test/integration/), against the same server: in one part
+      # only, also when the browser tests failed
+      - name: Sync tests
+        if: matrix.part == 1 && !cancelled()
+        run: npm run test:integration
+
       - name: Show the logs of the test server
         if: failure()
         run: docker logs etebase-test
