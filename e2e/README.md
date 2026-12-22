@@ -52,12 +52,15 @@ fill the lists the tests look in; `E2E_KEEP_DATA=1` skips that. Running some of 
 A test waits for what the app shows, not for a fixed time:
 
 - `waitFor(fn, seconds)` (`lib.js`) for a result: a check on the server, a text on the page.
+  `s.uploaded()` waits until nothing waits to be uploaded, e.g. after going back online, which syncs
+  by itself.
 - `settle(ms)` after an action (a click, a page load, going back): it returns once nothing on the
   page changed for half a second and no sync runs (a disabled Sync button, "Syncing…" in the
   sidebar), at most after `ms`. The helpers (`open`, `back`, `tab`, `sync`, `createNote`…) settle.
 - `wait(ms)`, a fixed pause, only where the page doesn't show the work:
   - after typing: a note is saved a second after the last key, with nothing changing;
-  - after Undo, going back online or a visibility change, which run on the app's own timers;
+  - after Undo, which runs on the app's own timer, when the test checks that something did *not*
+    happen (nothing to wait for shows it);
   - in the narrow note editor and in Settings, which show no sync: a save or pin there that a test
     then checks on the server or on another device;
   - while a test makes something happen during a sync (`conflicts.js` types while syncs run).

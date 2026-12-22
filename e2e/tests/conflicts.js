@@ -1,5 +1,5 @@
 // Notes changed on two devices: live updates, and keeping both versions when they conflict
-const { launch, session, run, check, unique } = require("../lib");
+const { launch, session, run, check, unique, waitFor } = require("../lib");
 run(async () => {
   const b = await launch();
   const A = await session(b, "A"); const B = await session(b, "B");
@@ -33,7 +33,8 @@ run(async () => {
   await A.open(name); await (await A.editor()).fill("A offline version"); await A.back();
   await B.open(name); await (await B.editor()).fill("B online version"); await B.back(); await B.settle(4000);
   check("B's change is uploaded", (await B.syncLabel()) === "Sync", await B.syncLabel());
-  await A.ctx.setOffline(false); await A.wait(8000);
+  await A.ctx.setOffline(false);
+  await waitFor(async () => ((await A.syncLabel()) === "Sync") && (await A.has(name + " (conflict copy)")), 30);
   check("A has nothing left to upload", (await A.syncLabel()) === "Sync", await A.syncLabel());
   check("A has a conflict copy", await A.has(name + " (conflict copy)"));
   await A.open(name);
@@ -53,7 +54,7 @@ run(async () => {
   await A.wait(10000);
   check("deleted offline, it's gone from the list", !(await A.has(name + " (conflict copy)")));
   check("the deletion waits to be uploaded", (await A.syncLabel()).includes("1 not uploaded"), await A.syncLabel());
-  await A.ctx.setOffline(false); await A.wait(6000);
+  await A.ctx.setOffline(false); await A.uploaded();
   await B.sync();
   check("back online, it's uploaded", (await A.syncLabel()) === "Sync", await A.syncLabel());
   check("and gone on the other device", !(await B.has(name + " (conflict copy)")));

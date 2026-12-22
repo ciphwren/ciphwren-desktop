@@ -146,8 +146,9 @@ export default function AccountWizardScreen() {
 
   React.useEffect(() => {
     if (!syncError && !syncGate && ranWizard) {
-      // (the app starts on the calendar)
-      navigation.navigate("Calendar");
+      // (the app starts on the calendar). It replaces this screen, which would otherwise stay under it
+      // with its loading indicator turning, hidden.
+      navigation.replace("Calendar");
     }
   }, [ranWizard, syncError, syncGate]);
 

@@ -1,5 +1,5 @@
 // A notebook deleted offline while it's renamed elsewhere is restored, and queued changes survive a reload
-const { launch, session, run, check, unique, config } = require("../lib");
+const { launch, session, run, check, unique, config, waitFor } = require("../lib");
 run(async () => {
   const b = await launch();
   const A = await session(b, "A"); const B = await session(b, "B");
@@ -17,7 +17,8 @@ run(async () => {
   await A.deleteNotebook(nb); await A.home();
   await B.renameNotebook(nb, nb + " B-name"); await B.settle(4000);
   check("deleted offline", !(await A.has(nb)));
-  await A.ctx.setOffline(false); await A.wait(10000);
+  await A.ctx.setOffline(false);
+  await waitFor(async () => ((await A.syncLabel()) === "Sync") && (await A.has(nb + " B-name")), 30);
   check("back online, nothing left to upload", (await A.syncLabel()) === "Sync", await A.syncLabel());
   check("the notebook is restored with the other device's name", await A.has(nb + " B-name"));
   await A.dismiss(); await A.openNotebook(nb + " B-name");
