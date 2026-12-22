@@ -9,6 +9,8 @@ const { credentialsSelector } = require("../../src/credentials");
 const { SyncManager, saveItemsLocally } = require("../../src/sync/SyncManager");
 const { createCollection, saveCollection, deleteCollection } = require("../../src/pim/collections");
 const { loadCollection } = require("../../src/cached");
+const { setPinned } = require("../../src/notes");
+const { deleteLater, writePending } = require("../../src/pendingDeletes");
 const C = require("../../src/constants");
 
 const etebase = async () => (await credentialsSelector(store.getState()));
@@ -31,6 +33,39 @@ const commands = {
     const item = await itemMgr.create({ name, mtime: Date.now() }, content);
     await saveItemsLocally(account, col, itemMgr, [item]);
     return item.uid;
+  },
+
+  // As the note editor saves one (its name and content)
+  async editNote({ notebook, uid, name, content }) {
+    const account = await etebase();
+    const { col, itemMgr } = loadCollection(account, notebook);
+    const item = itemMgr.cacheLoad(store.getState().allCache.items.get(notebook).get(uid).cache);
+    item.setMeta({ ...item.getMeta(), name, mtime: Date.now() });
+    await item.setContent(content);
+    await saveItemsLocally(account, col, itemMgr, [item]);
+  },
+
+  // Deleted as the screens do, once its Undo is over
+  async deleteNote({ notebook, uid }) {
+    const account = await etebase();
+    await deleteLater(account, "note", [`${notebook}/${uid}`]);
+    await writePending(account);
+  },
+
+  setPinned: async ({ notebook, uid, pinned }) => setPinned(await etebase(), [`${notebook}/${uid}`], pinned),
+
+  // The notes of a notebook by name: their content, and whether they're pinned
+  async notes({ notebook }) {
+    const account = await etebase();
+    const { itemMgr } = loadCollection(account, notebook);
+    const notes = {};
+    for (const [uid, cached] of store.getState().allCache.items.get(notebook) ?? []) {
+      if (!cached.isDeleted) {
+        const item = itemMgr.cacheLoad(cached.cache);
+        notes[cached.meta.name] = { uid, content: await item.getContent(Etebase.OutputFormat.String), pinned: !!cached.meta.pinned };
+      }
+    }
+    return notes;
   },
 
   // A sync of its own, after the one running (e.g. started by a change) has ended; whether it reached
