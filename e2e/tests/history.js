@@ -1,7 +1,8 @@
 // The history of notes, events, tasks, contacts and bookmarks: their versions on the server (made here
 // by saving them on the server a few times), what changed since the one before, bringing back an
 // earlier one (checked on the server: it's the item's content and title again, as a new version), and
-// what's shown offline.
+// what's shown offline. Which lines of a version count as added and removed is checked without a
+// browser: test/historyDiff.test.js.
 // It uses an account of its own (made for each run).
 const { launch, session, run, check, Etebase, unique, newAccount, waitFor, collectionOf, sleep } = require("../lib");
 
@@ -92,8 +93,8 @@ run(async () => {
     (await shown()).includes("This is the current version"), await shown());
   await versionRow(1).click(); await settle(800);
   const second_ = await shown();
-  check("an earlier version shows the lines added and removed since the one before it", second_.includes("Added: Kickoff with design, eng and support.") &&
-    second_.includes("Removed: Kickoff with design and eng.") && second_.includes("Added: • Cut response times") && second_.includes("+ 2 added") && second_.includes("− 1 removed"), second_);
+  check("an earlier version shows the lines added and removed since the one before it", second_.includes("Added: • Cut response times") &&
+    second_.includes("Removed: Kickoff with design and eng.") && second_.includes("+ 2 added") && second_.includes("− 1 removed"), second_);
   await versionRow(2).click(); await settle(800);
   check("the first version has nothing to compare with", (await shown()).includes("First version") && !(await shown()).includes("Added:"), await shown());
 

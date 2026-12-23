@@ -67,11 +67,21 @@ export async function restoreVersion(etebase: Etebase.Account, colUid: string, i
 
 export type LineChange = "same" | "added" | "removed";
 
+// The lines of a text: each ends at "\n" or "\r\n" (which isn't kept), so an empty text has none and a
+// newline at the end doesn't start another line
+export function textLines(text: string): string[] {
+  const ret = text.split(/\r?\n/);
+  if (ret[ret.length - 1] === "") {
+    ret.pop();
+  }
+  return ret;
+}
+
 // The lines of two texts, as one list: the ones both have, the ones only the newer one has (added),
 // and the ones only the older one has (removed), in their order (the longest common subsequence)
 export function diffLines(older: string, newer: string): { text: string, change: LineChange }[] {
-  const a = older.split("\n");
-  const b = newer.split("\n");
+  const a = textLines(older);
+  const b = textLines(newer);
   // (a text too long to compare is shown as it is)
   if (a.length * b.length > 4000000) {
     return b.map((text) => ({ text, change: "same" }));

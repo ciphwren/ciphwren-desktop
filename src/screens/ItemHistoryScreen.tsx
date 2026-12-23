@@ -22,7 +22,7 @@ import { fonts, useTheme } from "../theme";
 import { useDeviceBreakpoint } from "../helpers";
 import LoadingIndicator from "../widgets/LoadingIndicator";
 import NotFound from "../widgets/NotFound";
-import { diffLines, isOffline, loadVersions, restoreVersion, Version } from "../history";
+import { diffLines, isOffline, loadVersions, restoreVersion, textLines, Version } from "../history";
 import { Kind, kindOf } from "../pim/collections";
 import { DateFormats, useDateFormats } from "../pim/format";
 import { bookmarkFields, contactFields, eventFields, Field, taskFields } from "../pim/historyFields";
@@ -304,7 +304,7 @@ function VersionBody(props: { version: Version, older?: Version, fields?: (versi
   let counts = { added: 0, removed: 0, changed: 0 };
   if (!props.fields) {
     const titleChanged = compared && (older!.name !== version.name);
-    const lines = (compared) ? diffLines(older!.content, version.content) : version.content.split("\n").map((text) => ({ text, change: "same" as const }));
+    const lines = (compared) ? diffLines(older!.content, version.content) : textLines(version.content).map((text) => ({ text, change: "same" as const }));
     counts = { added: lines.filter((x) => x.change === "added").length, removed: lines.filter((x) => x.change === "removed").length, changed: (titleChanged) ? 1 : 0 };
     rows = [
       <View key="title" style={[styles.line, (titleChanged) && { backgroundColor: tint(theme.colors.changed, 0.12) }]}>
