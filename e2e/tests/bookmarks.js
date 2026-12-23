@@ -286,8 +286,8 @@ run(async () => {
     const work = (await lists(etebase)).find((x) => x.name === "Work links").bookmarks;
     const one = work.find((x) => x.url === `https://imported.example.org/one-${n}`);
     const two = work.find((x) => x.url === `https://imported.example.org/two-${n}`);
-    return one && two && (one.name === `Imported one ${n}`) && (one.created === added * 1000) && (one.savedFrom === "import") &&
-      (JSON.stringify(two.tags) === "[\"recipes\",\"dinner\"]") && (two.description === "Grandma's");
+    return one && two && (one.name === `Imported one ${n}`) && !one.tags && (one.created === added * 1000) && (one.savedFrom === "import") &&
+      (two.name === `Imported two & ${n}`) && (JSON.stringify(two.tags) === "[\"recipes\",\"dinner\"]") && (two.description === "Grandma's");
   }), (await lists(etebase)).find((x) => x.name === "Work links").bookmarks.filter((x) => x.url.includes("imported")));
   await importDialog.getByRole("button", { name: "Import another file" }).click(); await wait(500);
   const [chooser2] = await Promise.all([p.waitForEvent("filechooser"), importDialog.getByRole("button", { name: "Choose files…" }).click()]);
