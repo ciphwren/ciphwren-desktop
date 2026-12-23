@@ -1,6 +1,7 @@
 // The screens of logging in and signing up: a bar with help links and a card on wide screens, the
 // menu on phones; the server can be changed; signing up needs agreeing that the password can't be
-// recovered, and makes the account on the server.
+// recovered, and makes the account on the server. Which server URLs are refused is checked without a
+// browser: test/serverUrl.test.js; here only that the message is shown.
 const { launch, session, run, check, config, Etebase, unique } = require("../lib");
 
 run(async () => {

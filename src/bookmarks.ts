@@ -491,8 +491,8 @@ export function readBookmarksHtml(text: string): { bookmarks: ParsedBookmark[], 
         bookmarks.set(key, last);
       }
     } else if ((m[4] !== undefined) && last && !last.note) {
-      // The description of the bookmark before it
-      last.note = strip(m[4]);
+      // The description of the bookmark before it, which keeps its lines (as bookmarksToHtml writes them)
+      last.note = decodeEntities(m[4]).split(/\r?\n/).map((x) => x.replace(/\s+/g, " ").trim()).join("\n").trim();
     }
   }
   return { bookmarks: Array.from(bookmarks.values()), skipped };

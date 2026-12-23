@@ -3,6 +3,8 @@
 // tagging, deleting), the panel to edit one, deleting with undo, importing a browser's bookmark file,
 // exporting a list, and the bookmark lists in Settings → Collections and the New collection dialog.
 // What's done is checked on the server. It uses an account of its own (made for each run).
+// Reading and writing bookmark files (titles, folders and tags, when they were saved, notes, escaping,
+// the links that are skipped) is checked without a browser: test/bookmarksHtml.test.js.
 const http = require("http");
 const { launch, session, run, check, config, Etebase, unique, waitFor } = require("../lib");
 
@@ -280,7 +282,7 @@ run(async () => {
   check("they go to the list it was opened from", (await importDialog.getByRole("button", { name: "Where the bookmarks go: Work links" }).count()) === 1);
   await importDialog.getByRole("button", { name: "Import 2 items" }).click(); await settle(4000);
   check("done", (await importDialog.locator('[data-testid="import-done"]').innerText()).includes("2 items imported"), await importDialog.innerText());
-  check("they're on the server, in the list, with their folders as tags, their note and when they were saved", await waitFor(async () => {
+  check("they're on the server, in the list, saved as imported, with their tags and when they were saved", await waitFor(async () => {
     const work = (await lists(etebase)).find((x) => x.name === "Work links").bookmarks;
     const one = work.find((x) => x.url === `https://imported.example.org/one-${n}`);
     const two = work.find((x) => x.url === `https://imported.example.org/two-${n}`);
@@ -301,7 +303,7 @@ run(async () => {
   const [download] = await Promise.all([p.waitForEvent("download"), p.getByRole("menuitem", { name: "Export as .html" }).click()]);
   const exported = require("fs").readFileSync(await download.path(), "utf8");
   check("exporting a list saves a browser bookmark file with its bookmarks", (download.suggestedFilename() === "Work links.html") && exported.startsWith("<!DOCTYPE NETSCAPE-Bookmark-file-1>") &&
-    exported.includes(`HREF="https://imported.example.org/two-${n}"`) && exported.includes("TAGS=\"recipes,dinner\"") && exported.includes(`Imported two &amp; ${n}`), exported);
+    exported.includes(`HREF="https://imported.example.org/two-${n}"`), exported);
 
   // A new bookmark list, from the + of the section, which opens the dialog with "Bookmark list" chosen
   await sidebar.getByRole("button", { name: "New bookmark list" }).click(); await settle(800);
