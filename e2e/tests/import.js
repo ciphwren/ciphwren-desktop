@@ -25,11 +25,13 @@ async function serverNotes(notebook) {
 run(async () => {
   const n = unique();
   const first = `Import ${n}`;
+  await api.addNote("My Notes", "Already here " + n, "an existing note");
   const zip = Buffer.from(zipSync({
     [first]: {
       [`One ${n}.md`]: strToU8("# One\n\nThe **first** imported note"),
       [`Two ${n}.md`]: strToU8("second"),
     },
+    "My Notes": { [`Already here ${n}.md`]: strToU8("an existing note") },
   }));
 
   const b = await launch();
@@ -43,7 +45,7 @@ run(async () => {
   await chooser.setFiles({ name: "notes.zip", mimeType: "application/zip", buffer: zip });
   await A.wait(3000);
   const message = ((await A.p.innerText("body")).match(/Imported \d+ notes?[^\n]*/) || [""])[0];
-  check("it says how many notes were imported", message === "Imported 2 notes, 1 new notebook", message);
+  check("it says how many notes were imported", message === "Imported 2 notes, 1 new notebook, 1 already there", message);
   // (the import uploads them by itself)
   await waitFor(async () => Object.keys((await serverNotes(first)) ?? {}).length === 2);
   check("the notes are on the server", JSON.stringify(Object.keys(await serverNotes(first)).sort()) === JSON.stringify([`One ${n}`, `Two ${n}`]));

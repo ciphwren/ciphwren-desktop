@@ -77,7 +77,11 @@ test("an import puts the notes into their notebooks, and importing it again adds
   assert.deepEqual(await A.importNotes({ zip }), { imported: 0, skipped: 6, notebooksCreated: 0 });
   assert.deepEqual((await A.state()).notebooks["My Notes"].notes, ["Already here", "Into existing"]);
 
-  // (the import uploads them by itself)
+  // The import uploads them by itself, before any sync of the test's
+  for (let i = 0; i < 50 && (await serverNotebooks(account)).length < 4; i++) {
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  assert.deepEqual(await serverNotebooks(account), ["First", "Imported", "My Notes", "Second"]);
   assert.equal(await A.sync(), true);
   assert.equal((await A.state()).pending, 0);
   assert.deepEqual(await serverNotebooks(account), ["First", "Imported", "My Notes", "Second"]);
