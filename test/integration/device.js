@@ -12,6 +12,8 @@ const { loadCollection } = require("../../src/cached");
 const { setPinned } = require("../../src/notes");
 const { deleteLater, writePending } = require("../../src/pendingDeletes");
 const C = require("../../src/constants");
+const { exportNotes } = require("../../src/import-export/exportNotes");
+const { readNotesZip, importNotes } = require("../../src/import-export/importNotes");
 
 const etebase = async () => (await credentialsSelector(store.getState()));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -68,6 +70,15 @@ const commands = {
     }
     return notes;
   },
+
+  // The export of the settings: the zip (base64) and how many notes are in it
+  async exportNotes() {
+    const { data, count } = await exportNotes(await etebase(), store.getState());
+    return { zip: Buffer.from(data).toString("base64"), count };
+  },
+
+  // The import of the settings, of a zip (base64): what it counts for its message
+  importNotes: async ({ zip }) => importNotes(await etebase(), store.getState(), readNotesZip(new Uint8Array(Buffer.from(zip, "base64")))),
 
   // A sync of its own, after the one running (e.g. started by a change) has ended; whether it reached
   // the server (a sync that can't, offline, gives null)
