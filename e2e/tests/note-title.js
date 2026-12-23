@@ -1,6 +1,11 @@
 // A note's title and notebook are changed in the note itself, above its content: the notebook (and
 // the date) and under it the title. New notes open there right away. The name of a note without a
 // title (its first line, without Markdown) is checked without a browser: test/noteNames.test.js.
+// Everything runs once, wide. Narrow runs only what its code does differently: the new note comes
+// from the notes list's "New" button and the notebook sits under the narrow bar (the wide bar has a
+// breadcrumb instead). The rest is the same code in both (NoteEditScreen). Empty new notes thrown away
+// (narrow, leaving with back): empty-notes.js; wide, leaving for another note: sidebar.js. Moving a
+// note from its menu: note-menu.js; here it's the notebook chooser in the note.
 const { launch, session, run, check, api, unique, Etebase, waitFor } = require("../lib");
 
 // The notes on the server, by notebook: { notebook: { name: content } }, without the deleted ones
@@ -48,6 +53,11 @@ run(async () => {
       await A.p.evaluate(() => document.activeElement?.getAttribute("aria-label")) === "Title");
     check(`${tag}: the notebook can be chosen there`, await notebookButton.count() === 1);
     check(`${tag}: the notebook is above the title, in the note`, await aboveTitle());
+    if (tag === "narrow") {
+      // (the new note was never changed, so it's only here and goes with the session)
+      await A.ctx.close();
+      continue;
+    }
     await A.chooseNotebook(first);
     check(`${tag}: choosing the notebook of the new note`, (await A.notebookOfNote()) === first, await A.notebookOfNote());
     await title.fill("Groceries " + n); await title.press("Enter"); await A.wait(300);
@@ -59,13 +69,11 @@ run(async () => {
     check(`${tag}: the new note is saved with its title and content`, saved[first]["Groceries " + n] === "milk and bread", saved);
 
     // Without a title it's saved named after its first line (the naming rules are in the unit test)
-    if (tag === "wide") {
-      await A.createNote(undefined, first);
-      await (await A.editor()).fill("Ideas " + n + "\nmore text"); await A.wait(1500);
-      await A.back(); await A.settle(6000);
-      await waitFor(async () => (saved = await notes())[first]["Ideas " + n] !== undefined);
-      check(`${tag}: a note without a title is saved named after its first line`, saved[first]["Ideas " + n] === "Ideas " + n + "\nmore text", Object.keys(saved[first]));
-    }
+    await A.createNote(undefined, first);
+    await (await A.editor()).fill("Ideas " + n + "\nmore text"); await A.wait(1500);
+    await A.back(); await A.settle(6000);
+    await waitFor(async () => (saved = await notes())[first]["Ideas " + n] !== undefined);
+    check(`${tag}: a note without a title is saved named after its first line`, saved[first]["Ideas " + n] === "Ideas " + n + "\nmore text", Object.keys(saved[first]));
 
     // View mode: the title and notebook are shown, but can't be changed
     await A.open("Existing " + n);
