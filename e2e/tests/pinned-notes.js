@@ -2,7 +2,9 @@
 // the server ("pinned: true", and no "pinned" at all when unpinned, as in EteSync Notes). On phones
 // (a long press and "Pin selected", the Pin button of a note, another device, pinning offline while
 // the note is changed elsewhere) and on wide screens (the notes column, ctrl-click and "Pin selected",
-// the pin of the note's bar, folding the pinned notes away). It uses an account of its own.
+// the pin of the note's bar, folding the pinned notes away). It uses an account of its own. Selecting
+// itself (long press, ctrl-click, what is selected) is checked in select-notes.js, the Pin and Unpin
+// of the right-click menu in note-menu.js.
 const { launch, session, run, check, api, unique, config, Etebase, waitFor } = require("../lib");
 
 run(async () => {
@@ -98,7 +100,6 @@ run(async () => {
   // Several at once, with ctrl-click
   await columnRow(two).click({ modifiers: ["Control"] }); await W.wait(300);
   await columnRow(four).click({ modifiers: ["Control"] }); await W.wait(500);
-  check("ctrl-clicking selects them (with the open note)", (await column.innerText()).includes("3 selected"), await column.innerText());
   await W.btn(/^pin selected$/i).click(); await W.settle(5000);
   check("\"Pin selected\" pins them all on the server", await (async () => {
     const metas = await Promise.all([one, two, four].map((x) => api.noteMeta("My Notes", x)));

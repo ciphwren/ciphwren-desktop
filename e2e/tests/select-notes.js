@@ -1,5 +1,7 @@
 // Selecting notes to delete several at once: with a long press on phones (then a press selects
-// more), and with ctrl and a click next to the sidebar
+// more), and with ctrl and a click next to the sidebar. The two are different code (NoteListScreen's
+// list and bar on phones, NotesColumn next to the sidebar), so both are checked to the end. Pinning
+// the selected notes: pinned-notes.js; the right-click menu on them: note-menu.js.
 const { launch, session, run, check, api, unique } = require("../lib");
 
 // The notes on the server with the name, "DELETED:" in front of the deleted ones

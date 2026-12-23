@@ -1,6 +1,8 @@
 // The right-click menu of the notes column (wide screens): moving notes to another notebook and
 // deleting them, one note or the selected ones, and moving the open note with what was just typed in
-// it. It uses an account of its own.
+// it. It uses an account of its own. Pin and Delete are checked here only as items of this menu: the
+// other ways of pinning are in pinned-notes.js, deleting from the editor in edit-exit.js, deleting the
+// selected notes with the bar's button in select-notes.js.
 const { launch, session, run, check, api, unique, config, waitFor, Etebase } = require("../lib");
 
 run(async () => {
