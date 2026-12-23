@@ -38,6 +38,12 @@ test("empty content, or only Markdown, gives no name", () => {
   assert.equal(nameFromContent(""), "");
   assert.equal(nameFromContent("\n \n"), "");
   assert.equal(nameFromContent("# "), "");
+  assert.equal(nameFromContent("-"), "");
+});
+
+test("a first line that's an empty list item gives no name, rather than the next line", () => {
+  assert.equal(nameFromContent("*\nmore"), "");
+  assert.equal(noteName("", "-\nmore"), "Untitled");
 });
 
 test("the title comes first, without its spaces", () => {

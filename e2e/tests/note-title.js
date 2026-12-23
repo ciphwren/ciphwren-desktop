@@ -58,6 +58,15 @@ run(async () => {
     await waitFor(async () => (saved = await notes())[first]["Groceries " + n] === "milk and bread");
     check(`${tag}: the new note is saved with its title and content`, saved[first]["Groceries " + n] === "milk and bread", saved);
 
+    // Without a title it's saved named after its first line (the naming rules are in the unit test)
+    if (tag === "wide") {
+      await A.createNote(undefined, first);
+      await (await A.editor()).fill("Ideas " + n + "\nmore text"); await A.wait(1500);
+      await A.back(); await A.settle(6000);
+      await waitFor(async () => (saved = await notes())[first]["Ideas " + n] !== undefined);
+      check(`${tag}: a note without a title is saved named after its first line`, saved[first]["Ideas " + n] === "Ideas " + n + "\nmore text", Object.keys(saved[first]));
+    }
+
     // View mode: the title and notebook are shown, but can't be changed
     await A.open("Existing " + n);
     check(`${tag}: in the viewer the title is shown above the note`, await A.p.getByRole("heading", { name: "Existing " + n, exact: true }).locator("visible=true").count() > 0 && await title.count() === 0);

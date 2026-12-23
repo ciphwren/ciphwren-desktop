@@ -17,7 +17,7 @@ export const untitled = "Untitled";
 export function nameFromContent(content: string) {
   const line = content.split("\n").map((x) => x.trim()).find((x) => x !== "") ?? "";
   const name = line
-    .replace(/^(#{1,6}|>|[-*+](?=\s)(\s+\[[ xX]\])?|\d+\.)\s*/, "")
+    .replace(/^(#{1,6}|>|[-*+](?=\s|$)(\s+\[[ xX]\])?|\d+\.)\s*/, "")
     .replace(/(\*\*|__|~~|`)/g, "")
     .trim();
   return (name.length > 60) ? name.slice(0, 60).trimEnd() + "…" : name;
