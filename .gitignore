@@ -81,3 +81,6 @@ web-build2/
 # Extra
 Session.vim
 dist/
+
+# (also a symlink to another checkout's, which node_modules/ doesn't match)
+node_modules

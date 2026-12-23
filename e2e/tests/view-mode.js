@@ -1,12 +1,13 @@
-// Notes in the viewer, one session (logged in through the form, with the test server's URL):
+// Notes in the viewer, in one session (logged in through the form, with the test server's URL) but
+// for dark mode:
 // - login: the test server is accepted and the app opens on the calendar, the menu shows the server.
 //   Which server URLs are refused is checked without a browser: test/serverUrl.test.js.
 // - view mode: saved notes open in the viewer (showing their text), new empty notes in the editor,
 //   long words are broken, and old "Last used" settings are migrated to the viewer.
 // - markdown: notes are rendered as Markdown (heading, bold, task checkboxes).
 // - helpers: the helpers really fail when a note doesn't open in the viewer or doesn't show its content.
-// - dark mode: the notebook line under the title of a note (narrow screens) is dark too, not white
-//   text on the light background of the screens behind it.
+// - dark mode (its own session, dark before the app starts): the notebook line under the title of a
+//   note (narrow screens) is dark too, not white text on the light background of the screens behind it.
 const { launch, session, run, check, api, unique, config } = require("../lib");
 run(async () => {
   const n = unique();
@@ -102,13 +103,16 @@ run(async () => {
   check("and saved notes open in the viewer", (await mode()) === "VIEW");
   await A.back();
 
-  // Dark mode (last: it stays dark)
-  await A.p.emulateMedia({ colorScheme: "dark" }); await A.settle(1000);
-  await A.home(); await A.openNotebook(notebook);
-  await A.open("Night " + n);
-  check("dark mode: the note opens and shows its text", (await A.viewerText()).includes("a note in dark mode"));
+  // Dark mode: a session of its own, dark before the app starts
+  await A.ctx.close();
+  const D = await session(b, "D");
+  await D.p.emulateMedia({ colorScheme: "dark" });
+  await D.login();
+  await D.home(); await D.openNotebook(notebook);
+  await D.open("Night " + n);
+  check("dark mode: the note opens and shows its text", (await D.viewerText()).includes("a note in dark mode"));
   // The color of the notebook's name and the one shown behind it (of the first ancestor that has one)
-  const colors = await A.p.locator('[aria-label^="Notebook: "] >> visible=true').first().evaluate((el) => {
+  const colors = await D.p.locator('[aria-label^="Notebook: "] >> visible=true').first().evaluate((el) => {
     const text = getComputedStyle(el.querySelector('[dir="auto"]') || el).color;
     let bg = "rgba(0, 0, 0, 0)";
     for (let e = el; e && /rgba\(0, 0, 0, 0\)|transparent/.test(bg); e = e.parentElement) {
