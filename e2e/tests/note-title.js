@@ -1,5 +1,6 @@
 // A note's title and notebook are changed in the note itself, above its content: the notebook (and
-// the date) and under it the title. New notes open there right away.
+// the date) and under it the title. New notes open there right away. The name of a note without a
+// title (its first line, without Markdown) is checked without a browser: test/noteNames.test.js.
 const { launch, session, run, check, api, unique, Etebase, waitFor } = require("../lib");
 
 // The notes on the server, by notebook: { notebook: { name: content } }, without the deleted ones
@@ -56,13 +57,6 @@ run(async () => {
     let saved;
     await waitFor(async () => (saved = await notes())[first]["Groceries " + n] === "milk and bread");
     check(`${tag}: the new note is saved with its title and content`, saved[first]["Groceries " + n] === "milk and bread", saved);
-
-    // Without a title it's named after its first line
-    await A.createNote(undefined, first);
-    await (await A.editor()).fill("# Ideas for " + n + "\n\nmore text"); await A.wait(1500);
-    await A.back(); await A.settle(6000);
-    await waitFor(async () => (saved = await notes())[first]["Ideas for " + n] !== undefined);
-    check(`${tag}: a note without a title is named after its first line`, saved[first]["Ideas for " + n] === "# Ideas for " + n + "\n\nmore text", Object.keys(saved[first]));
 
     // View mode: the title and notebook are shown, but can't be changed
     await A.open("Existing " + n);

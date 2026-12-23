@@ -1,4 +1,5 @@
-// The server URL has to be https unless it's on the local network, and notes are rendered as markdown
+// Logging in to the test server with its URL set, and notes are rendered as markdown. Which server
+// URLs are refused is checked without a browser: test/serverUrl.test.js (auth.js shows the message).
 const { launch, session, run, check, api, unique, config } = require("../lib");
 run(async () => {
   const name = "Markdown " + unique();
@@ -9,12 +10,6 @@ run(async () => {
   await A.vis('[aria-label="Advanced settings"]').click(); await A.wait(500);
   await A.vis('input[aria-label="Username"]').fill(config.username);
   await A.vis('input[aria-label="Password"]').fill(config.password);
-  for (const [url, expected] of [["http://example.com", "Has to start with https"], ["example.com", "Must be a URL"], ["http://127.0.0.1.evil.com", "Has to start with https"]]) {
-    await A.vis('input[aria-label="Server URL"]').fill(url);
-    await A.btn(/^log in$/i).click(); await A.settle(1200);
-    const t = await A.p.innerText("body");
-    check(`${url} is refused`, t.includes(expected) && t.includes("New here?"));
-  }
   await A.vis('input[aria-label="Server URL"]').fill(config.serverUrl);
   await A.btn(/^log in$/i).click();
   // (logging in derives the key from the password, which takes much longer on a slow machine)

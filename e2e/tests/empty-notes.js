@@ -1,4 +1,5 @@
-// New notes that are left without a title and content are thrown away, without anything reaching the server
+// New notes that are left without a title and content are thrown away, without anything reaching the server.
+// How a note without a title is named is checked without a browser: test/noteNames.test.js.
 const { launch, session, run, check, api, unique, waitFor } = require("../lib");
 run(async () => {
   const n = unique();
