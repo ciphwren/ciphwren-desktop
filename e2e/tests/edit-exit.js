@@ -10,7 +10,7 @@ run(async () => {
   await api.addNote(other, "Placeholder " + n, "so that the notebook is there");
   const b = await launch();
   // The message's colours depend on the scheme, so it's read in both; the rest is the same code in
-  // either (dark-mode.js checks the dark theme itself)
+  // either (view-mode.js checks the dark theme itself)
   const moveMessage = async (A, scheme, to) => {
     await A.chooseNotebook(to); await A.wait(300);
     const message = await A.p.evaluate(() => {

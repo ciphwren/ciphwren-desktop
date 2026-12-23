@@ -2,12 +2,15 @@
 // the editor's bar formats the Markdown around the selection, where Markdown reads it (a whole line's
 // strikethrough is struck through in the viewer). Narrow screens only: the viewer, the click that
 // edits and the bar are the same code on wide ones (only the bar's Done button is narrow only), and
-// edit-exit.js checks that a click edits on wide screens.
+// edit-exit.js checks that a click edits on wide screens. Then, in a wide session: the bar's buttons
+// have keyboard shortcuts (ctrl+B for bold, …) that undo takes back; "`" puts the selection in code
+// instead of typing over it; and text pasted with its formatting (from a web page) is put in as Markdown.
 const { launch, session, run, check, api, unique } = require("../lib");
 run(async () => {
   const n = unique();
   const name = "Formatting " + n;
   await api.addNote("My Notes", name, "make this bold\nsecond line\n- [ ] a task");
+  await api.addNote("My Notes", "Shortcuts " + n, "make this bold\nsecond line");
   const b = await launch();
   const tag = "narrow";
   const A = await session(b, tag);
@@ -82,5 +85,58 @@ run(async () => {
   check(`${tag}: the ticked task and the formatting are saved to the server`, saved === "# make _this_ bold\n- [ ] ~~second line~~\n- [x] a task", JSON.stringify(saved));
 
   await A.ctx.close();
+
+  // Wide screens: the bar's keyboard shortcuts, "`" and pasting formatted text
+  const shortcuts = "Shortcuts " + n;
+  const W = await session(b, "wide", { width: 1280, height: 800 });
+  await W.login();
+  const wideTextarea = W.p.locator('textarea[aria-label="Content"] >> visible=true');
+  const wideSelect = (from, to) => wideTextarea.evaluate((el, [a, b]) => { el.focus(); el.setSelectionRange(a, b); }, [from, to]);
+  const wideSelected = () => wideTextarea.evaluate((el) => el.value.slice(el.selectionStart, el.selectionEnd));
+  const value = () => wideTextarea.inputValue();
+
+  await W.open(shortcuts);
+  await W.p.locator('[data-testid="note-viewer"] >> text=make this bold').first().click(); await W.settle(1500);
+
+  await wideSelect(5, 9);
+  await W.p.keyboard.press("Control+b"); await W.wait(300);
+  check("wide: ctrl+B makes the selection bold", (await value()).startsWith("make **this** bold") && (await wideSelected()) === "this", await value());
+  await W.p.keyboard.press("Control+z"); await W.wait(300);
+  check("wide: undo takes it back", (await value()).startsWith("make this bold"), await value());
+  await wideSelect(5, 9);
+  await W.p.keyboard.press("Control+i"); await W.wait(300);
+  check("wide: ctrl+I makes it italic", (await value()).startsWith("make _this_ bold"), await value());
+  await W.p.keyboard.press("Control+i"); await W.wait(300);
+  check("wide: and again takes it away", (await value()).startsWith("make this bold"), await value());
+
+  const wideSecond = (await value()).indexOf("second line");
+  await wideSelect(wideSecond, wideSecond);
+  await W.p.keyboard.press("Control+Shift+Digit8"); await W.wait(300);
+  check("wide: ctrl+shift+8 makes a bulleted list", (await value()).endsWith("\n- second line"), await value());
+
+  await wideSelect(10, 14);
+  await W.p.keyboard.type("`"); await W.wait(300);
+  check("wide: ` puts the selection in code", (await value()).startsWith("make this `bold`") && (await wideSelected()) === "bold", await value());
+  await wideSelect(14, 14);
+  await W.p.keyboard.type("`"); await W.wait(300);
+  check("wide: without a selection ` is typed", (await value()).startsWith("make this `bol`d`"), await value());
+  await W.p.keyboard.press("Control+z"); await W.wait(300);
+
+  // A paste with formatting, at the end
+  const end = (await value()).length;
+  await wideSelect(end, end);
+  await wideTextarea.evaluate((el) => {
+    const data = new DataTransfer();
+    data.setData("text/html", "<h2>Pasted</h2><p>with <strong>bold</strong> and <code>code</code></p><blockquote><p>a quote</p></blockquote>");
+    data.setData("text/plain", "Pasted\nwith bold and code\na quote");
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await W.wait(300);
+  check("wide: formatted text is pasted as Markdown", (await value()).endsWith("\n- second line## Pasted\n\nwith **bold** and `code`\n\n> a quote"), JSON.stringify(await value()));
+
+  await W.back(); await W.settle(6000);
+  const wideSaved = await api.noteContent("My Notes", shortcuts);
+  check("wide: it's all saved", wideSaved === "make this `bold`\n- second line## Pasted\n\nwith **bold** and `code`\n\n> a quote", JSON.stringify(wideSaved));
+  await W.ctx.close();
   await b.close();
 });
