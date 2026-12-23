@@ -86,3 +86,21 @@ test("a notebook made and deleted offline never reaches the server", async (t) =
   assert.deepEqual(await names(B), ["Base"]);
   assert.deepEqual(await serverNotebooks(account), ["Base"]);
 });
+
+test("deleted offline while renamed elsewhere: the notebook comes back with the other name and its notes", async (t) => {
+  const { net, A, B, uid } = await twoDevices(t, "nb-restore");
+  await A.createNote({ notebook: uid, name: "Kept", content: "keep me" });
+  assert.equal(await A.sync(), true);
+  await B.sync();
+  net.cut();
+  await A.deleteNotebook({ uid });
+  assert.equal(await A.sync(), false);
+  await B.renameNotebook({ uid, name: "B's name" });
+  net.restore();
+  assert.equal(await B.sync(), true);
+  assert.equal(await A.sync(), true);
+  assert.equal((await A.state()).pending, 0);
+  assert.deepEqual((await A.state()).notebooks, { "B's name": { uid, notes: ["Kept"] } });
+  await B.sync();
+  assert.deepEqual(await names(B), ["B's name"]);
+});
