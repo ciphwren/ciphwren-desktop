@@ -79,10 +79,10 @@ const commands = {
     return (await manager.sync()) !== null;
   },
 
-  // What the device has: its notebooks by name, with the names of their notes, and how many changes
-  // wait to be uploaded
+  // What the device has: its notebooks by name, with the names of their notes, how many changes wait
+  // to be uploaded, and the messages it shows
   state() {
-    const { allCache, sync } = store.getState();
+    const { allCache, sync, messages } = store.getState();
     const notebooks = {};
     for (const [uid, col] of allCache.collections) {
       if (col.collectionType === C.colType) {
@@ -91,7 +91,7 @@ const commands = {
       }
     }
     const pending = sync.pendingCollections.size + [...sync.items.values()].reduce((n, x) => n + x.size, 0);
-    return { notebooks, pending };
+    return { notebooks, pending, messages: [...messages].map((x) => x.message) };
   },
 };
 

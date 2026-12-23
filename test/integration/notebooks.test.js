@@ -100,7 +100,10 @@ test("deleted offline while renamed elsewhere: the notebook comes back with the 
   assert.equal(await B.sync(), true);
   assert.equal(await A.sync(), true);
   assert.equal((await A.state()).pending, 0);
-  assert.deepEqual((await A.state()).notebooks, { "B's name": { uid, notes: ["Kept"] } });
+  const state = await A.state();
+  assert.deepEqual(state.notebooks, { "B's name": { uid, notes: ["Kept"] } });
+  assert.equal((await A.notes({ notebook: uid })).Kept.content, "keep me");
+  assert.ok(state.messages.some((x) => x.includes("was changed elsewhere, so it was not deleted")), state.messages.join("\n"));
   await B.sync();
   assert.deepEqual(await names(B), ["B's name"]);
 });
