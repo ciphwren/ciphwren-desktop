@@ -162,7 +162,7 @@
     },
     "react-native-web": {
       "licenses": "MIT",
-      "repository": "https://github.com/necolas/react-native-web",
+      "repository": "https://github.com/react/react-native-web",
       "publisher": "Nicolas Gallagher"
     },
     "react-native-worklets": {
