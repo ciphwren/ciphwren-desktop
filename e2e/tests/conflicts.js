@@ -1,7 +1,8 @@
-// Typing in a note while syncs run uploads it all, without conflict copies, and another device gets it.
-// Changes on two devices, conflict copies and deleting offline are checked without a browser:
-// test/integration/notes.test.js.
-const { launch, session, run, check, unique } = require("../lib");
+// Typing in a note while syncs run uploads it all, without conflict copies, and another device gets it;
+// a change reaches the other device;
+// a conflict copy as the screens show it. The sync of changes on two devices, conflict copies and
+// deleting offline are checked without a browser: test/integration/notes.test.js.
+const { launch, session, run, check, unique, waitFor } = require("../lib");
 run(async () => {
   const b = await launch();
   const A = await session(b, "A"); const B = await session(b, "B");
@@ -23,6 +24,31 @@ run(async () => {
   await B.sync();
   await B.open(name);
   check("the other device gets the note", (await B.noteText()) === "one two three four ");
+
+  // A change on one device shows up on the other
+  await A.open(name); await (await A.editor()).fill("A second version"); await A.back(); await A.settle(4000);
+  await B.back(); await B.sync(); await B.open(name);
+  check("a change shows up on the other device", (await B.noteText()) === "A second version");
+  await B.back();
+
+  // Changed offline on A and online on B: the screens show the note with B's version and the copy with
+  // A's (the sync itself: test/integration/notes.test.js)
+  await A.ctx.setOffline(true); await A.wait(500);
+  await A.open(name); await (await A.editor()).fill("A offline version"); await A.back();
+  await B.open(name); await (await B.editor()).fill("B online version"); await B.back(); await B.settle(4000);
+  check("B's change is uploaded", (await B.syncLabel()) === "Sync", await B.syncLabel());
+  await A.ctx.setOffline(false);
+  await waitFor(async () => ((await A.syncLabel()) === "Sync") && (await A.has(name + " (conflict copy)")), 30);
+  check("A has nothing left to upload", (await A.syncLabel()) === "Sync", await A.syncLabel());
+  check("A has a conflict copy", await A.has(name + " (conflict copy)"));
+  await A.open(name);
+  check("the note has B's version", (await A.noteText()) === "B online version");
+  await A.back();
+  await A.open(name + " (conflict copy)");
+  check("the copy has A's version", (await A.noteText()) === "A offline version");
+  await A.back();
+  await B.sync();
+  check("B sees the copy too", await B.has(name + " (conflict copy)"));
 
   await b.close();
 });

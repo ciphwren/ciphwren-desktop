@@ -68,11 +68,11 @@ run(async () => {
   check("and it's not shown as pinned anymore", await pinnedCard(B, two).count() === 0);
   await B.ctx.close();
 
-  // (pinned offline while the note is changed elsewhere: test/integration/notes.test.js)
+  // (pinned for the wide screens below; pinned offline while the note is changed elsewhere:
+  // test/integration/notes.test.js)
   await longPress(three);
   await A.btn(/^pin selected$/i).click();
   await waitFor(async () => (await api.noteMeta("My Notes", three))?.pinned === true);
-  check("a note pinned from the selection is pinned on the server", (await api.noteMeta("My Notes", three))?.pinned === true);
   await A.ctx.close();
 
   // Wide screens: the pinned notes are cards at the top of the notes column

@@ -35,7 +35,8 @@ const commands = {
     return item.uid;
   },
 
-  // As the note editor saves one (its name and content)
+  // Saved as the note editor saves one (its name and content). Unlike the editor, which leaves the
+  // upload to the next sync, it starts a sync (saveItemsLocally): the tests wait for it with sync().
   async editNote({ notebook, uid, name, content }) {
     const account = await etebase();
     const { col, itemMgr } = loadCollection(account, notebook);

@@ -24,12 +24,13 @@ test("a change shows up on the other device", async (t) => {
 
 test("changed offline and elsewhere: the note gets the other version, and a copy keeps this one", async (t) => {
   const { net, A, B, notebook, uid } = await sharedNote(t, "note-conflict");
+  await B.editNote({ notebook, uid, name: "Shared", content: "B online" });
+  assert.equal(await B.sync(), true);
+  // (A hasn't fetched B's version when it changes the note offline)
   net.cut();
   await A.editNote({ notebook, uid, name: "Shared", content: "A offline" });
   assert.equal(await A.sync(), false);
-  await B.editNote({ notebook, uid, name: "Shared", content: "B online" });
   net.restore();
-  assert.equal(await B.sync(), true);
   assert.equal(await A.sync(), true);
   assert.equal((await A.state()).pending, 0);
   const expected = ["Shared", "Shared (conflict copy)"];
@@ -43,12 +44,13 @@ test("changed offline and elsewhere: the note gets the other version, and a copy
 
 test("changed only in its pin offline, the pin is kept on the other version, without a copy", async (t) => {
   const { net, A, B, notebook, uid } = await sharedNote(t, "note-pin");
+  await B.editNote({ notebook, uid, name: "Shared", content: "B online" });
+  assert.equal(await B.sync(), true);
+  // (A hasn't fetched B's version when it changes the note offline)
   net.cut();
   await A.setPinned({ notebook, uid, pinned: true });
   assert.equal(await A.sync(), false);
-  await B.editNote({ notebook, uid, name: "Shared", content: "B online" });
   net.restore();
-  assert.equal(await B.sync(), true);
   assert.equal(await A.sync(), true);
   // (the pin is put on B's version, and pushed by the sync after)
   assert.equal(await A.sync(), true);
@@ -71,12 +73,13 @@ test("deleted offline, it's gone on the other device when back online", async (t
 
 test("deleted offline but changed elsewhere, the note comes back with the change", async (t) => {
   const { net, A, B, notebook, uid } = await sharedNote(t, "note-delete-conflict");
+  await B.editNote({ notebook, uid, name: "Shared", content: "B online" });
+  assert.equal(await B.sync(), true);
+  // (A hasn't fetched B's version when it changes the note offline)
   net.cut();
   await A.deleteNote({ notebook, uid });
   assert.equal(await A.sync(), false);
-  await B.editNote({ notebook, uid, name: "Shared", content: "B online" });
   net.restore();
-  assert.equal(await B.sync(), true);
   assert.equal(await A.sync(), true);
   assert.deepEqual(await A.notes({ notebook }), { Shared: { uid, content: "B online", pinned: false } });
 });
