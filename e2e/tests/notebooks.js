@@ -35,11 +35,14 @@ run(async () => {
   await api.addNote("My Notes", "In my notes " + n, "x");
   await api.addNote(other, "In the other " + n, "y");
   await A.p.setViewportSize({ width: 400, height: 800 });
-  await A.p.goto(config.appUrl + "/notes"); await A.settle(6000);
+  // (the notes were added on the server after A logged in: a sync gets them)
+  await A.p.goto(config.appUrl + "/notes"); await A.settle(6000); await A.sync();
   const chips = () => A.p.evaluate(() => [...document.querySelectorAll('[aria-label^="Filter: "]')].filter((e) => e.offsetParent).map((e) => e.getAttribute("aria-label").slice(8)));
   const chip = async (name) => { await A.p.getByLabel("Filter: " + name, { exact: true }).locator("visible=true").first().click(); await A.settle(1200); };
   const listed = async (name) => (await A.p.getByLabel(name, { exact: true }).locator("visible=true").count()) > 0;
 
+  // (the first part left the list filtered to its notebook, which is remembered)
+  await chip("All");
   const all = await chips();
   check("filter: there are chips for All and the notebooks", all[0] === "All" && all.includes("My Notes") && all.includes(other), all);
   check("filter: All lists the notes of both notebooks", await listed("In my notes " + n) && await listed("In the other " + n));
