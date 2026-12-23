@@ -3,23 +3,7 @@
 // own store and sync, against the Etebase test server (E2E_SERVER).
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { newAccount, network, device, serverNotebooks } = require("./lib");
-
-// Two devices of the account on a network of their own, closed when the test ends (also when making
-// the second one fails)
-async function devices(t, account) {
-  const net = await network();
-  const made = [];
-  t.after(async () => {
-    for (const d of made) {
-      d.close();
-    }
-    await net.close();
-  });
-  made.push(await device(account, net));
-  made.push(await device(account, net));
-  return { net, A: made[0], B: made[1] };
-}
+const { newAccount, devices, serverNotebooks } = require("./lib");
 
 test("a notebook made offline, with a note in it, is uploaded when back online", async (t) => {
   const { net, A, B } = await devices(t, await newAccount("nb-offline"));

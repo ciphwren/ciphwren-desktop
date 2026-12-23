@@ -1,4 +1,7 @@
-// Notes changed on two devices: live updates, and keeping both versions when they conflict
+// Typing in a note while syncs run uploads it all, without conflict copies, and another device gets it;
+// a change reaches the other device;
+// a conflict copy as the screens show it. The sync of changes on two devices, conflict copies and
+// deleting offline are checked without a browser: test/integration/notes.test.js.
 const { launch, session, run, check, unique, waitFor } = require("../lib");
 run(async () => {
   const b = await launch();
@@ -28,7 +31,8 @@ run(async () => {
   check("a change shows up on the other device", (await B.noteText()) === "A second version");
   await B.back();
 
-  // Changed offline on A and online on B: both versions are kept
+  // Changed offline on A and online on B: the screens show the note with B's version and the copy with
+  // A's (the sync itself: test/integration/notes.test.js)
   await A.ctx.setOffline(true); await A.wait(500);
   await A.open(name); await (await A.editor()).fill("A offline version"); await A.back();
   await B.open(name); await (await B.editor()).fill("B online version"); await B.back(); await B.settle(4000);
@@ -46,17 +50,5 @@ run(async () => {
   await B.sync();
   check("B sees the copy too", await B.has(name + " (conflict copy)"));
 
-  // Deleted offline, then reconnected
-  await A.ctx.setOffline(true); await A.wait(500);
-  await A.open(name + " (conflict copy)");
-  await A.btn(/^delete$/i).click(); await A.settle(800);
-  // (it's deleted when the message with Undo goes away)
-  await A.wait(10000);
-  check("deleted offline, it's gone from the list", !(await A.has(name + " (conflict copy)")));
-  check("the deletion waits to be uploaded", (await A.syncLabel()).includes("1 not uploaded"), await A.syncLabel());
-  await A.ctx.setOffline(false); await A.uploaded();
-  await B.sync();
-  check("back online, it's uploaded", (await A.syncLabel()) === "Sync", await A.syncLabel());
-  check("and gone on the other device", !(await B.has(name + " (conflict copy)")));
   await b.close();
 });

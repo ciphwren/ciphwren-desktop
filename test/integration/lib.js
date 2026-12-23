@@ -93,6 +93,22 @@ exports.device = async (account, network) => {
   return device;
 };
 
+// Two devices of the account on a network of their own, closed when the test ends (also when making
+// the second one fails)
+exports.devices = async (t, account) => {
+  const net = await exports.network();
+  const made = [];
+  t.after(async () => {
+    for (const d of made) {
+      d.close();
+    }
+    await net.close();
+  });
+  made.push(await exports.device(account, net));
+  made.push(await exports.device(account, net));
+  return { net, A: made[0], B: made[1] };
+};
+
 // The names of the account's notebooks on the server
 exports.serverNotebooks = async (account) => {
   const colMgr = account.etebase.getCollectionManager();

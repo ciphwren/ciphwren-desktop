@@ -68,18 +68,11 @@ run(async () => {
   check("and it's not shown as pinned anymore", await pinnedCard(B, two).count() === 0);
   await B.ctx.close();
 
-  // Pinned on a device that's offline while the note is changed elsewhere: both are kept, without a conflict copy
-  await A.ctx.setOffline(true); await A.settle(1000);
+  // (pinned for the wide screens below; pinned offline while the note is changed elsewhere:
+  // test/integration/notes.test.js)
   await longPress(three);
-  await A.btn(/^pin selected$/i).click(); await A.settle(1500);
-  await api.setNoteContent("My Notes", three, "changed elsewhere");
-  await A.ctx.setOffline(false); await A.uploaded();
-  await A.sync(); await A.sync();
-  check("the note pinned offline is pinned on the server", (await api.noteMeta("My Notes", three))?.pinned === true, await api.noteMeta("My Notes", three));
-  check("with the content from elsewhere", (await api.noteContent("My Notes", three)) === "changed elsewhere");
-  check("and no conflict copy was made", !(await api.noteNames()).some((x) => x.includes(three + " (conflict copy)")));
-  await pinnedCard(A, three).first().click(); await A.settle(2500);
-  check("it opens with the content from elsewhere", (await A.noteText()) === "changed elsewhere");
+  await A.btn(/^pin selected$/i).click();
+  await waitFor(async () => (await api.noteMeta("My Notes", three))?.pinned === true);
   await A.ctx.close();
 
   // Wide screens: the pinned notes are cards at the top of the notes column
