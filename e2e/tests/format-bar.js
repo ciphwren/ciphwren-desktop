@@ -1,10 +1,11 @@
 // Clicking a note opens it in the editor (but not selecting its text, or ticking a checkbox), and
 // the editor's bar formats the Markdown around the selection, where Markdown reads it (a whole line's
-// strikethrough is struck through in the viewer). Narrow screens only: the viewer, the click that
-// edits and the bar are the same code on wide ones (only the bar's Done button is narrow only), and
-// edit-exit.js checks that a click edits on wide screens. Then, in a wide session: the bar's buttons
-// have keyboard shortcuts (ctrl+B for bold, …) that undo takes back; "`" puts the selection in code
-// instead of typing over it; and text pasted with its formatting (from a web page) is put in as Markdown.
+// strikethrough is struck through in the viewer), and the bar's Done button goes back to the viewer.
+// Narrow screens only: the viewer, the click that edits and the bar are the same code on wide ones
+// (which have no Done button), and edit-exit.js checks that a click edits on wide screens. Then, in a
+// wide session: the bar's buttons have keyboard shortcuts (ctrl+B for bold, …) that undo takes back;
+// "`" puts the selection in code instead of typing over it; and text pasted with its formatting (from
+// a web page) is put in as Markdown.
 const { launch, session, run, check, api, unique } = require("../lib");
 run(async () => {
   const n = unique();
@@ -71,8 +72,9 @@ run(async () => {
   await press("Strikethrough");
   check(`${tag}: strikethrough of a whole line goes around its text`, (await textarea.inputValue()).includes("\n- [ ] ~~second line~~\n"), await textarea.inputValue());
 
-  // Shown formatted in the viewer
-  await A.btn(/^view mode$/i).click(); await A.settle(1000);
+  // Done goes back to the viewer, which shows it formatted
+  await A.p.getByRole("button", { name: "Done editing", exact: true }).locator("visible=true").click(); await A.settle(1000);
+  check(`${tag}: Done goes back to the viewer`, !(await inEditor()) && (await A.p.getByRole("toolbar", { name: "Formatting" }).locator("visible=true").count()) === 0);
   check(`${tag}: the viewer shows the heading and the tasks`, await A.p.locator('[data-testid="note-viewer"] [role="checkbox"] >> visible=true').count() === 2 &&
     (await A.viewerText()).includes("make this bold"));
   const decoration = await A.p.locator('[data-testid="note-viewer"] >> text=second line').first()
@@ -97,6 +99,8 @@ run(async () => {
 
   await W.open(shortcuts);
   await W.p.locator('[data-testid="note-viewer"] >> text=make this bold').first().click(); await W.settle(1500);
+  check("wide: the bar has no Done button (the view mode button is in the bar at the top)",
+    await W.p.getByRole("button", { name: "Done editing", exact: true }).locator("visible=true").count() === 0);
 
   await wideSelect(5, 9);
   await W.p.keyboard.press("Control+b"); await W.wait(300);
