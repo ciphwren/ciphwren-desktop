@@ -82,10 +82,14 @@ def tell(message):
                        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
 
 
+# (never through the system's proxy, which Windows and macOS would otherwise use for 127.0.0.1 too)
+LOCAL = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
 def server(port):
     """Whether this app's server answers on the port: "ours", "other" or "none"."""
     try:
-        response = urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=2)
+        response = LOCAL.open(f"http://127.0.0.1:{port}/", timeout=2)
     except urllib.error.HTTPError as e:
         response = e
     except OSError:

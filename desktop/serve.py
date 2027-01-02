@@ -493,6 +493,8 @@ def main(argv=None):
     Handler.latest_version = None if args.no_update_check else LatestVersion(args.releases)
     threading.Thread(target=show_reminders, args=(Handler.reminders, args.check_every), daemon=True).start()
     handler = functools.partial(Handler, directory=args.dir)
+    # (on Windows, reusing the address lets a second server bind a port one already listens on)
+    http.server.ThreadingHTTPServer.allow_reuse_address = sys.platform != "win32"
     server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler)
     print(f"Serving {args.dir} on http://localhost:{args.port}", flush=True)
     server.serve_forever()
