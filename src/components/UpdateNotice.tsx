@@ -51,7 +51,7 @@ export default function UpdateNotice(props: { ask?: boolean }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(C.updateCommand);
-      dispatch(pushMessage({ message: "Copied the command: run it in a terminal to update", severity: "success" }) as any);
+      dispatch(pushMessage({ message: `Copied the command: run it in ${C.updateCommand.startsWith("irm") ? "PowerShell" : "a terminal"} to update`, severity: "success" }) as any);
     } catch (e) {
       dispatch(pushMessage({ message: `The command couldn't be copied: ${C.updateCommand}`, severity: "error" }) as any);
     }

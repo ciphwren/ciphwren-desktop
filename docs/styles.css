@@ -996,6 +996,8 @@ kbd{
   color:#23C9C9;
   opacity:.9;
 }
+.cmd-ps::before{content:">"}
+.cmd-card + .cmd-card{margin-top:14px}
 .cmd-tail{white-space:nowrap}
 .cmd-seg{white-space:nowrap}
 .cmd-note{

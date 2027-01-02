@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  End-to-end encrypted calendar, tasks, notes, bookmarks and contacts for the Linux desktop.<br />
+  End-to-end encrypted calendar, tasks, notes, bookmarks and contacts for Linux, macOS and Windows.<br />
   Works offline. Syncs with Ciphwren's hosted server, or an Etebase server you run yourself.
 </p>
 
 <p align="center">
-  <a href="#installing-it"><strong>Install on Linux</strong></a>
+  <a href="#installing-it"><strong>Install</strong></a>
   &nbsp;·&nbsp;
   <a href="https://ciphwren.github.io/ciphwren-desktop/">Website</a>
   &nbsp;·&nbsp;
@@ -46,30 +46,40 @@ Select an image to view it at full size.
 
 ## Installing it
 
-On Linux, with Python 3 and a browser (Chromium, Chrome, Brave, Edge or Firefox):
+One line, in a terminal (Linux, macOS) or in PowerShell (Windows). It downloads the latest release from
+this repository's GitHub releases, checks its checksum, and installs it for you only (nothing needs
+administrator rights). The app runs on `http://localhost:8092`, only reachable from this computer,
+and opens in a window of your browser: Chromium, Chrome, Brave, Edge or Firefox.
 
-```
-curl -fsSL https://raw.githubusercontent.com/ciphwren/ciphwren-desktop/main/desktop/get.sh | sh
-```
+| | Command | Needs | Then open |
+|---|---|---|---|
+| Linux | `curl -fsSL https://raw.githubusercontent.com/ciphwren/ciphwren-desktop/main/desktop/get.sh \| sh` | Python 3 | "Ciphwren Desktop" in the applications menu |
+| macOS (Apple silicon) | the same line as on Linux, in Terminal | nothing | "Ciphwren Desktop" in the Applications folder of your home folder, or with Spotlight |
+| Windows 10 and 11 | `irm https://raw.githubusercontent.com/ciphwren/ciphwren-desktop/main/desktop/get.ps1 \| iex` | nothing (Edge is always there) | "Ciphwren Desktop" in the Start menu |
 
-It downloads the latest release (the built app, about 2.5 MB) from this repository's GitHub
-releases, checks its checksum, and installs it in your home directory, with "Ciphwren Desktop" in
-the applications menu. It runs on `http://localhost:8092`, only reachable from
-this computer. Then log in with your username and password: the app uses Ciphwren's server
+On Linux a release is the built app (about 2.5 MB), served by Python. On macOS and Windows it's one program
+with its own Python (a bigger download), whose server starts when you log in so reminders show while the window is
+closed. macOS without Chrome, Chromium, Brave, Edge or Firefox opens it in a Safari tab.
+
+Then log in with your username and password: the app uses Ciphwren's server
 (`https://api.ciphwren.com/`) unless you set your own under "Advanced settings", e.g.
 `https://etebase.example.com` (see [running your own server](https://www.ciphwren.com/self-host)).
 Accounts on Ciphwren's server are made at [app.ciphwren.com](https://app.ciphwren.com/signup).
 
-- **Updating:** run the same line again.
-- **Without systemd,** or to not have a service started at login: `curl … | SERVICE=no sh`. The
-  shortcut then starts the server when it's opened.
-- **A shortcut on the desktop:** `~/.local/share/ciphwren-desktop/install.sh --desktop-icon` (any time
-  after installing; `--no-desktop-icon` removes it), or `curl … | DESKTOP_ICON=yes sh`.
-- **Trying it without installing:** download `ciphwren-desktop-VERSION.tar.gz` from the releases,
+- **Updating:** run the same line again. The app also offers to check for new versions, and copies
+  the line for you.
+- **Not starting the server at login:** `curl … | SERVICE=no sh` (Windows: `$env:SERVICE = "no"` before
+  the line). Opening the app then starts it. On Linux that's also the way without systemd.
+- **A shortcut on the desktop (Linux):** `~/.local/share/ciphwren-desktop/install.sh --desktop-icon` (any
+  time after installing; `--no-desktop-icon` removes it), or `curl … | DESKTOP_ICON=yes sh`.
+- **Trying it without installing (Linux):** download `ciphwren-desktop-VERSION.tar.gz` from the releases,
   unpack it, and run `./ciphwren-desktop` in it.
-- **Removing it:** `~/.local/share/ciphwren-desktop/install.sh --uninstall`
+- **Removing it:** `curl … | sh -s -- --uninstall` (Windows: `$env:UNINSTALL = "1"` before the line). It
+  removes the window's browser profile too, so sync first; it asks before it does.
 
-More options (port, browser) and how releases are made are in `desktop/README.md`.
+The programs aren't signed by Apple or Microsoft. The one-line installers don't need that: what they
+download isn't marked as coming from the internet, so neither macOS nor Windows warns. More options
+(port, browser) and how releases are made are in `desktop/README.md`.
 
 The [project page](https://ciphwren.github.io/ciphwren-desktop/) has the same instructions with screenshots.
 
@@ -275,7 +285,7 @@ The [project page](https://ciphwren.github.io/ciphwren-desktop/) has the same in
 - **A browser profile of its own.** The installed app opens its window (in Chromium-based browsers
   and Firefox) in a profile of its own, without extensions (which could read the login) and with the
   permissions it doesn't use turned off. Links to other sites open in the default browser instead:
-  the app hands them to the local server, which opens them with `xdg-open` (only web, email and phone
+  the app hands them to the local server, which opens them with the system (`xdg-open`, `open`; only web, email and phone
   links, and only from the app). See `desktop/README.md`; `PROFILE=shared` opens it in the browser's
   usual profile. `e2e/tests/open-links.js` checks that the window opens none of the links itself.
 - **Nothing in synced data runs as code.** Everything is shown as text (no HTML). Links from synced

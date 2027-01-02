@@ -33,7 +33,7 @@ mkdir -p "$STAGE"
 npx expo export --platform web --output-dir "$STAGE/site" > "$DIST/build.log" 2>&1 ||
     { echo "The build failed, see $DIST/build.log" >&2; exit 1; }
 
-cp desktop/serve.py desktop/install.sh desktop/ciphwren-desktop "$STAGE/"
+cp desktop/serve.py desktop/install.sh desktop/ciphwren-desktop desktop/chromium-preferences.json desktop/firefox-user.js "$STAGE/"
 cp assets/icon.png "$STAGE/icon.png"
 cp -r LICENSES "$STAGE/LICENSES"
 echo "$VERSION" > "$STAGE/VERSION"

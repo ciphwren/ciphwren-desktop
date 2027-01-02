@@ -6,8 +6,11 @@ import { Platform } from "react-native";
 export const appName = "Ciphwren Desktop";
 export const sourceCode = "https://github.com/ciphwren/ciphwren-desktop";
 export const reportIssue = sourceCode + "/issues";
-// What updates the installed app (the same as installing it, see desktop/README.md)
-export const updateCommand = "curl -fsSL https://raw.githubusercontent.com/ciphwren/ciphwren-desktop/main/desktop/get.sh | sh";
+// What updates the installed app (the same as installing it, see desktop/README.md): in PowerShell on
+// Windows, in a terminal on Linux and macOS
+export const updateCommand = (typeof navigator !== "undefined") && /Windows/.test(navigator.userAgent) ?
+  "irm https://raw.githubusercontent.com/ciphwren/ciphwren-desktop/main/desktop/get.ps1 | iex" :
+  "curl -fsSL https://raw.githubusercontent.com/ciphwren/ciphwren-desktop/main/desktop/get.sh | sh";
 export const releaseNotes = (version: string) => `${sourceCode}/releases/tag/v${version}`;
 
 // The hosted Ciphwren service: its Etebase server is the default one (another can be set under
