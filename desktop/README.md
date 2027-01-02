@@ -1,7 +1,8 @@
 # Ciphwren Desktop: installing it on a computer
 
 Runs the web version of the app on your own computer, at `http://localhost:8092`, with an entry in
-the applications menu (and a shortcut on the desktop if you want one). Linux for now.
+the applications menu (and a shortcut on the desktop if you want one). Linux, macOS (Apple silicon) and
+Windows; most of this file is about Linux, [macOS and Windows](#macos-and-windows) have their own part.
 
 Why locally instead of on a server: the app's code then comes from your own computer (a release
 built from this repository), so the server only ever sees encrypted data, like with the Android
@@ -47,6 +48,51 @@ The checksum is only checked against the one in the same release, so it finds br
 not a changed release. That a release was built from this repository by its release workflow can be
 checked with GitHub's attestation: `gh attestation verify ciphwren-desktop-VERSION.tar.gz --repo ciphwren/ciphwren-desktop`.
 
+## macOS and Windows
+
+There the launcher and the server are one program, built from `launcher.py` and `serve.py` with the
+web build by `bundle.sh` (PyInstaller, with its own Python, so nothing has to be installed first). It
+does what `ciphwren-desktop` and `serve.py` do on Linux: starts the server when it isn't running, opens
+the window in a browser profile of its own (the same settings, from `chromium-preferences.json` and
+`firefox-user.js`), shows reminders as the system's notifications, opens links in the default browser.
+
+```
+curl -fsSL https://raw.githubusercontent.com/ciphwren/ciphwren-desktop/main/desktop/get.sh | sh      # macOS, in Terminal
+irm https://raw.githubusercontent.com/ciphwren/ciphwren-desktop/main/desktop/get.ps1 | iex           # Windows, in PowerShell
+```
+
+Running it again updates it; `curl … | sh -s -- --uninstall` (Windows: `$env:UNINSTALL = "1"` first)
+removes it, with the window's profile, after asking. Options: `SERVICE=no`, `PORT`, `BROWSER`
+(`chromium`, `chrome`, `brave`, `edge`, `firefox`, or the path to a browser's program), `PROFILE`,
+`LOW_MEMORY`, `VERSION`, `FORCE`, the same as on Linux, given as `curl … | PORT=8093 sh` or, on Windows,
+`$env:PORT = "8093"` before the line (only for that run). The settings stay for the next update.
+
+| What | macOS | Windows |
+|---|---|---|
+| The program | `~/Applications/Ciphwren Desktop.app` | `%LOCALAPPDATA%\Programs\Ciphwren Desktop\` |
+| Started at login (`--serve`) | the launchd agent `~/Library/LaunchAgents/com.ciphwren.ciphwren-desktop.plist` | the shortcut "Ciphwren Desktop" in the Startup folder |
+| Opened from | the Applications folder, Spotlight, Launchpad | the Start menu |
+| Settings, the window's profile, reminders, `serve.log` | `~/Library/Application Support/Ciphwren Desktop/` | `%LOCALAPPDATA%\Ciphwren Desktop\` |
+
+Differences from Linux:
+
+- **Browsers:** the ones in the usual places (`/Applications`, `~/Applications`; Program Files and
+  `%LOCALAPPDATA%`), in the same order. Windows always has Edge. On a Mac with none of them, it opens in
+  a tab of the default browser (Safari), in its usual profile. Firefox opens a usual window (no app
+  window yet).
+- **Reminders** are the system's notifications: on macOS from `osascript` (shown as Script Editor's), on
+  Windows from PowerShell (shown as Windows PowerShell's), as a toast needs a program the system knows.
+- **No signatures:** the programs aren't signed by Apple or Microsoft (on macOS only an ad-hoc signature,
+  which Apple silicon needs). Installed with the one-line installers they open without a warning, since
+  what they download isn't marked as coming from the internet. A zip downloaded in a browser gets "can't
+  be opened" (macOS: System Settings → Privacy & Security → "Open Anyway") or "Windows protected your PC"
+  ("More info" → "Run anyway").
+- **No Intel Macs** and no 32-bit Windows for now. ARM Windows runs the x64 program.
+- The program's own commands (`--start`, `--stop`, `--status`, `--configure`, `--version`) are listed at
+  the top of `launcher.py`. On macOS they work from Terminal
+  (`~/Applications/Ciphwren\ Desktop.app/Contents/MacOS/ciphwren-desktop --status`); on Windows the
+  program has no console, so what it says goes to `serve.log`.
+
 ## What's installed
 
 Everything is in your home directory, nothing needs root:
@@ -71,9 +117,14 @@ it always is). `ciphwren-desktop --stop` stops a server it started, `--status` s
 ## Making a release
 
 Pushing a tag `vVERSION` (e.g. `git tag v1.2.0 && git push origin v1.2.0`) makes the release
-workflow (`.github/workflows/release.yml`) build it and put it on that tag's GitHub release:
-`ciphwren-desktop-VERSION.tar.gz`, its `.sha256`, and the attestation. `get.sh` installs the latest
-one.
+workflow (`.github/workflows/release.yml`, which builds with `build.yml`) put it on that tag's GitHub
+release: `ciphwren-desktop-VERSION.tar.gz`, `ciphwren-desktop-VERSION-macos-arm64.zip`,
+`ciphwren-desktop-VERSION-windows-x64.zip`, each with its `.sha256`, and the attestation. `get.sh` and
+`get.ps1` install the latest one. On pull requests that change `desktop/`, `installers.yml` builds all
+three and installs them with `get.sh` (Ubuntu, macOS) and `get.ps1` (Windows) from a copy of the files.
+
+The programs for macOS and Windows are built from the `.tar.gz` by `desktop/bundle.sh`, on a Mac or
+Windows computer (PyInstaller can't build for another system).
 
 To build one here: `desktop/build-release.sh v1.2.0` (after `npm ci`), which writes them to `dist/`.
 It only builds committed changes (`ALLOW_DIRTY=1` to try it out with others). An unpacked release

@@ -8,7 +8,8 @@ reminders of events and tasks that are due soon, which this shows as notificatio
 when it's time (also while the app's window is closed). With --open-links, /open-link opens links of
 the app in the computer's default browser (for when the app's window is in a browser profile of its
 own). /latest-version tells the app the latest release's version (found at most once a day, and only
-when the app asks, which it does only when the user said yes). Installed and started by install.sh."""
+when the app asks, which it does only when the user said yes). Installed and started by install.sh on
+Linux; on macOS and Windows it's part of the program launcher.py is built into (see bundle.sh)."""
 import argparse
 import functools
 import html
@@ -17,7 +18,9 @@ import json
 import os
 import re
 import shutil
+import ssl
 import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -56,7 +59,16 @@ class OnlyWebRedirects(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-opener = urllib.request.build_opener(OnlyWebRedirects)
+def https_handler():
+    """The programs built for macOS and Windows have their own Python, which doesn't know the system's
+    certificate authorities: they come with certifi's. Elsewhere it's the system's."""
+    if not getattr(sys, "frozen", False):
+        return urllib.request.HTTPSHandler()
+    import certifi
+    return urllib.request.HTTPSHandler(context=ssl.create_default_context(cafile=certifi.where()))
+
+
+opener = urllib.request.build_opener(OnlyWebRedirects, https_handler())
 
 
 def page_title(url):
@@ -187,11 +199,35 @@ def valid_notices(items):
 ICON = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon.png")
 
 
+# Shows a notification on Windows (the toasts of Windows 10 and later), with the title and the text
+# from the environment, so that they're never read as code. Shown as PowerShell's: a toast needs the id
+# of a program in the Start menu, and PowerShell's is always there.
+WINDOWS_TOAST = """
+$ErrorActionPreference = 'Stop'
+$null = [Windows.UI.Notifications.ToastNotificationManager, Windows.UI.Notifications, ContentType = WindowsRuntime]
+$xml = [Windows.UI.Notifications.ToastNotificationManager]::GetTemplateContent([Windows.UI.Notifications.ToastTemplateType]::ToastText02)
+$texts = $xml.GetElementsByTagName('text')
+$null = $texts.Item(0).AppendChild($xml.CreateTextNode($env:CIPHWREN_TITLE))
+$null = $texts.Item(1).AppendChild($xml.CreateTextNode($env:CIPHWREN_BODY))
+$id = '{1AC14E77-02E7-4E5D-B744-2EB1AE5198B7}\\WindowsPowerShell\\v1.0\\powershell.exe'
+[Windows.UI.Notifications.ToastNotificationManager]::CreateToastNotifier($id).Show([Windows.UI.Notifications.ToastNotification]::new($xml))
+"""
+
+# (macOS: the title and the text are the script's arguments, so they're never read as code)
+MACOS_NOTIFICATION = ["osascript", "-e", "on run argv", "-e", "display notification (item 2 of argv) with title (item 1 of argv)", "-e", "end run"]
+
+
 def notify(title, body):
-    """Shows a notification of the computer (with notify-send, or else D-Bus, which both reach the
-    desktop's notifications)."""
+    """Shows a notification of the computer (on Linux with notify-send, or else D-Bus, which both reach
+    the desktop's notifications; on macOS and Windows the system's own)."""
     title = title or "Reminder"
-    if shutil.which("notify-send"):
+    env = None
+    if sys.platform == "darwin":
+        command = MACOS_NOTIFICATION + [title, body]
+    elif sys.platform == "win32":
+        command = ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command", WINDOWS_TOAST]
+        env = dict(os.environ, CIPHWREN_TITLE=title, CIPHWREN_BODY=body)
+    elif shutil.which("notify-send"):
         command = ["notify-send", "--app-name=Ciphwren Desktop"]
         if os.path.exists(ICON):
             command.append(f"--icon={ICON}")
@@ -207,7 +243,8 @@ def notify(title, body):
         print("Can't show a reminder: there's neither notify-send nor gdbus", flush=True)
         return
     try:
-        subprocess.run(command, timeout=10, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False)
+        subprocess.run(command, env=env, timeout=30, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                       check=False, creationflags=NO_WINDOW)
     except (OSError, subprocess.SubprocessError) as e:
         print(f"Can't show a reminder: {e}", flush=True)
 
@@ -217,6 +254,10 @@ def show_reminders(reminders, every):
         for notice in reminders.due(time.time()):
             notify(notice["title"], notice["body"])
         time.sleep(every)
+
+
+# (on Windows, without a console window for each program started)
+NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
 def valid_link(url):
@@ -253,9 +294,18 @@ def session_environment():
 
 
 def open_link(url):
-    """Opens the link in the computer's default browser (or mail or phone app), with xdg-open, or
-    else gio. (The link starts with its scheme, so neither takes it as an option.)"""
-    if shutil.which("xdg-open"):
+    """Opens the link in the computer's default browser (or mail or phone app): on Linux with xdg-open,
+    or else gio, on macOS with open. (The link starts with its scheme, so none takes it as an option.)"""
+    if sys.platform == "win32":
+        try:
+            os.startfile(url)
+        except OSError as e:
+            print(f"Can't open a link: {e}", flush=True)
+            return False
+        return True
+    if sys.platform == "darwin":
+        command = ["open", url]
+    elif shutil.which("xdg-open"):
         command = ["xdg-open", url]
     elif shutil.which("gio"):
         command = ["gio", "open", url]
@@ -426,7 +476,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8092)
     parser.add_argument("--dir", required=True, help="the web build to serve")
@@ -436,13 +486,15 @@ def main():
                         help="where the releases are, for /latest-version (RELEASES/latest redirects to the latest one's tag)")
     parser.add_argument("--no-update-check", action="store_true", help="leave out /latest-version (e.g. where updates come from elsewhere)")
     parser.add_argument("--check-every", type=float, default=15, help=argparse.SUPPRESS)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     Handler.allowed_hosts = {f"localhost:{args.port}", f"127.0.0.1:{args.port}"}
     Handler.reminders = Reminders(args.reminders)
     Handler.open_links = args.open_links
     Handler.latest_version = None if args.no_update_check else LatestVersion(args.releases)
     threading.Thread(target=show_reminders, args=(Handler.reminders, args.check_every), daemon=True).start()
     handler = functools.partial(Handler, directory=args.dir)
+    # (on Windows, reusing the address lets a second server bind a port one already listens on)
+    http.server.ThreadingHTTPServer.allow_reuse_address = sys.platform != "win32"
     server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler)
     print(f"Serving {args.dir} on http://localhost:{args.port}", flush=True)
     server.serve_forever()

@@ -1,0 +1,74 @@
+# Builds a release of Ciphwren Desktop, kept as artifacts of the run: the .tar.gz (Linux; the web build,
+# the server and the installer) on Linux, then from it the programs for macOS and Windows (desktop/bundle.sh,
+# PyInstaller, which only builds for the system it runs on). Each file with its .sha256.
+# Used by release.yml (for a tag) and installers.yml (to try the installers on them).
+name: Build
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: The version (a tag, e.g. v1.2.0; empty for git describe's)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Web build (.tar.gz)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck && npm run lint
+      - run: desktop/build-release.sh "$VERSION"
+        env:
+          VERSION: ${{ inputs.version }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-linux
+          path: dist/*.tar.gz*
+          if-no-files-found: error
+
+  program:
+    name: Program for ${{ matrix.system }}
+    needs: linux
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { system: macos, os: macos-latest }
+          - { system: windows, os: windows-latest }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: python -m pip install --upgrade pyinstaller pillow certifi
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-linux
+          path: dist
+      - run: desktop/bundle.sh dist/ciphwren-desktop-*.tar.gz
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-${{ matrix.system }}
+          path: dist/*.zip*
+          if-no-files-found: error

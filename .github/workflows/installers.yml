@@ -1,0 +1,167 @@
+# Builds a release (build.yml) and installs it with get.sh (Linux, macOS) and get.ps1 (Windows), from a
+# local copy of the release's files: install, check that the server answers, run again, uninstall.
+name: Installers
+
+on:
+  pull_request:
+    paths: [desktop/**, .github/workflows/build.yml, .github/workflows/installers.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installers-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+
+  unix:
+    name: get.sh on ${{ matrix.os }}
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: files
+          merge-multiple: true
+
+      - name: Serve the files like a release
+        run: |
+          name="$(basename files/ciphwren-desktop-*.tar.gz .tar.gz)"
+          version="${name#ciphwren-desktop-}"
+          mkdir -p "releases/download/v$version"
+          mv files/* "releases/download/v$version/"
+          (cd releases && python3 -m http.server 8000 > /dev/null 2>&1 &)
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "RELEASES=http://localhost:8000" >> "$GITHUB_ENV"
+
+      - name: Start a systemd user manager
+        if: runner.os == 'Linux'
+        run: |
+          sudo loginctl enable-linger "$USER"
+          echo "XDG_RUNTIME_DIR=/run/user/$(id -u)" >> "$GITHUB_ENV"
+          for _ in $(seq 20); do [ -S "/run/user/$(id -u)/systemd/private" ] && break; sleep 1; done
+
+      - name: Install (piped, like curl | sh)
+        run: |
+          sh < desktop/get.sh
+          sleep 2
+          curl -fsS -D headers -o index.html http://localhost:8092/
+          grep -qi '^server: CiphwrenDesktop' headers
+          grep -q '<div id="root">' index.html
+          [ "$(curl -fsS http://localhost:8092/version.txt)" = "$VERSION" ]
+          if [ "$RUNNER_OS" = macOS ]; then
+            [[ "$(launchctl print "gui/$(id -u)/com.ciphwren.ciphwren-desktop")" == *"state = running"* ]]
+            [ "$(~/Applications/"Ciphwren Desktop.app"/Contents/MacOS/ciphwren-desktop --status)" = ours ]
+          else
+            systemctl --user is-active ciphwren-desktop
+          fi
+
+      - name: Run again
+        run: sh desktop/get.sh | grep "is installed already"
+
+      - name: Another port, without the start at login
+        if: runner.os == 'macOS'
+        run: |
+          FORCE=1 SERVICE=no PORT=8093 sh desktop/get.sh
+          if curl -fs -o /dev/null http://localhost:8092/; then echo "still answers"; exit 1; fi
+          exe=~/Applications/"Ciphwren Desktop.app"/Contents/MacOS/ciphwren-desktop
+          "$exe" --start
+          curl -fsS -o /dev/null http://localhost:8093/
+          "$exe" --stop
+          sleep 2
+          if curl -fs -o /dev/null http://localhost:8093/; then echo "still answers"; exit 1; fi
+
+      - name: Uninstall
+        run: |
+          sh desktop/get.sh --uninstall
+          sleep 3
+          if curl -fs -o /dev/null http://localhost:8092/; then echo "still answers"; exit 1; fi
+          test ! -e ~/Applications/"Ciphwren Desktop.app"
+          test ! -e ~/Library/LaunchAgents/com.ciphwren.ciphwren-desktop.plist
+          test ! -e ~/.local/share/ciphwren-desktop
+          test ! -e ~/.config/systemd/user/ciphwren-desktop.service
+
+  windows:
+    name: get.ps1 on windows-latest
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        # Windows PowerShell 5.1: what `irm | iex` runs in on most computers
+        shell: powershell
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: files
+          merge-multiple: true
+
+      - name: Serve the files like a release
+        run: |
+          $zip = Get-Item files\ciphwren-desktop-*-windows-x64.zip
+          $version = $zip.Name -replace '^ciphwren-desktop-(.*)-windows-x64\.zip$', '$1'
+          $dir = "releases\download\v$version"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Move-Item files\* $dir
+          Start-Process -FilePath python -ArgumentList '-m', 'http.server', '8000' -WorkingDirectory releases -WindowStyle Hidden
+          "VERSION=$version" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          "RELEASES=http://localhost:8000" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+
+      - name: Install (like irm | iex)
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $expected = $env:VERSION
+          $out = Get-Content -Raw desktop\get.ps1 | Invoke-Expression *>&1 | Out-String
+          Write-Host $out
+          if ($out -notmatch 'The server runs on http://localhost:8092') { throw 'not started' }
+          $page = Invoke-WebRequest -UseBasicParsing http://localhost:8092/
+          if ($page.Headers['Server'] -notlike 'CiphwrenDesktop*') { throw 'not our server' }
+          $served = (Invoke-WebRequest -UseBasicParsing http://localhost:8092/version.txt).Content.Trim()
+          if ($served -ne $expected) { throw "serves $served" }
+          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Startup')) 'Ciphwren Desktop.lnk'))) { throw 'no startup shortcut' }
+          if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Programs')) 'Ciphwren Desktop.lnk'))) { throw 'no start menu shortcut' }
+
+      - name: Run again
+        run: |
+          $out = Get-Content -Raw desktop\get.ps1 | Invoke-Expression *>&1 | Out-String
+          Write-Host $out
+          if ($out -notmatch 'is installed already') { throw 'reinstalled' }
+
+      - name: Another port
+        run: |
+          $env:FORCE = '1'
+          $env:PORT = '8093'
+          $out = Get-Content -Raw desktop\get.ps1 | Invoke-Expression *>&1 | Out-String
+          Write-Host $out
+          if ($env:PORT) { throw 'PORT left set for the next run' }
+          Invoke-WebRequest -UseBasicParsing http://localhost:8093/ | Out-Null
+          $listening = $true
+          try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 http://localhost:8092/ | Out-Null } catch { $listening = $false }
+          if ($listening) { throw 'the old server still runs' }
+
+      - name: Uninstall
+        run: |
+          $env:UNINSTALL = '1'
+          Get-Content -Raw desktop\get.ps1 | Invoke-Expression
+          Start-Sleep -Seconds 3
+          $listening = $true
+          try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 http://localhost:8093/ | Out-Null } catch { $listening = $false }
+          if ($listening) { throw 'still running' }
+          if (Test-Path (Join-Path $env:LOCALAPPDATA 'Programs\Ciphwren Desktop')) { throw 'program left' }
+          if (Test-Path (Join-Path $env:LOCALAPPDATA 'Ciphwren Desktop')) { throw 'data left' }
+          if (Test-Path (Join-Path ([Environment]::GetFolderPath('Startup')) 'Ciphwren Desktop.lnk')) { throw 'shortcut left' }

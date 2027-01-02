@@ -196,7 +196,8 @@ mv "$BASE/site.new" "$SITE"
 rm -rf "$BASE/site.old" "$BASE/build.log" "$BASE/src" "$BASE/__pycache__"
 # (run as the installed install.sh, to change a setting, they're there already)
 if [ "$HERE" != "$BASE" ]; then
-    cp "$HERE/serve.py" "$HERE/ciphwren-desktop" "$HERE/install.sh" "$HERE/icon.png" "$HERE/VERSION" "$BASE/"
+    cp "$HERE/serve.py" "$HERE/ciphwren-desktop" "$HERE/install.sh" "$HERE/chromium-preferences.json" "$HERE/firefox-user.js" \
+        "$HERE/icon.png" "$HERE/VERSION" "$BASE/"
 fi
 write_settings
 
