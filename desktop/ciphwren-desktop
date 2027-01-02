@@ -28,6 +28,8 @@ URL="http://localhost:$PORT"
 PID_FILE="$HERE/serve.pid"
 PROFILE_DIR="$HERE/profile"
 FIREFOX_PROFILE_DIR="$HERE/profile-firefox"
+# The id of the app window in Firefox's own profile (a "Taskbar Tab", see open_window)
+FIREFOX_APP_ID="5e1f0c8a-3b7d-4c2e-9f61-0c1a2b3d4e5f"
 server_options=()
 [ "$PROFILE" = "own" ] && server_options=(--open-links)
 
@@ -108,7 +110,8 @@ JSON
 # The same for Firefox, whose settings are in user.js: Firefox reads it at every start, so it's written
 # at every start too (and changes made in the window's settings to these don't stay). Its translating
 # is on the computer, so only its offer is turned off; its chatbot, which sends text to other sites,
-# is turned off. Also no welcome pages, telemetry or studies.
+# is turned off. Also no welcome pages, telemetry or studies. With "app" as the first argument, also
+# what the app window needs (see open_window).
 make_firefox_profile() {
     mkdir -p "$FIREFOX_PROFILE_DIR"
     chmod 700 "$FIREFOX_PROFILE_DIR"
@@ -150,10 +153,30 @@ user_pref("datareporting.usage.uploadEnabled", false);
 user_pref("app.shield.optoutstudies.enabled", false);
 user_pref("app.normandy.enabled", false);
 JS
+    [ "${1:-}" = "app" ] || return 0
+    # Firefox's app windows ("web apps", Taskbar Tabs in its code), off by default on Linux. Firefox
+    # doesn't manage desktop entries: it would otherwise add a nameless one to the menu, and its
+    # "Remove from taskbar" button (hidden with this) would delete the app's own. The window is
+    # registered here instead (at every start too, with the port of this start), as the app's desktop
+    # entry, so that it opens with the app's window class and the desktop shows it as the app.
+    cat >> "$FIREFOX_PROFILE_DIR/user.js" <<'JS'
+user_pref("browser.taskbarTabs.enabled", true);
+user_pref("browser.shell.desktop-entry-api", "disabled");
+JS
+    mkdir -p "$FIREFOX_PROFILE_DIR/taskbartabs"
+    cat > "$FIREFOX_PROFILE_DIR/taskbartabs/taskbartabs.json" <<JSON
+{"version":1,"taskbarTabs":[{"id":"$FIREFOX_APP_ID","scopes":[{"hostname":"localhost"}],"userContextId":0,"startUrl":"$URL/","name":"Ciphwren Desktop","shortcutRelativePath":"ciphwren-desktop.desktop"}]}
+JSON
+}
+
+# Firefox's major version (empty when it doesn't say)
+firefox_version() {
+    { "$1" --version 2>/dev/null || true; } | sed -n 's/^Mozilla Firefox \([0-9][0-9]*\).*/\1/p'
 }
 
 open_window() {
-    # A browser that can open it in its own window (an "app" window, without tabs and address bar)
+    # A browser that can open it in its own window (an "app" window, without tabs; in Chromium-based
+    # browsers also without address bar)
     local browser="${BROWSER:-}" b
     if [ -z "$browser" ]; then
         for b in chromium-browser chromium google-chrome-stable google-chrome brave-browser microsoft-edge firefox; do
@@ -184,8 +207,17 @@ open_window() {
             # (when the window's Firefox runs already, it opens the window, and the usual one isn't
             # disturbed)
             if [ "$PROFILE" = "own" ]; then
-                make_firefox_profile
                 profile=(--profile "$FIREFOX_PROFILE_DIR")
+                # Firefox 158 and later open it in an app window (without tabs, with a small toolbar):
+                # a Taskbar Tab, which needs the profile's settings (so not in the shared profile),
+                # and the setting to leave desktop entries alone, which came with 158.
+                local version
+                version="$(firefox_version "$browser")"
+                if [ -n "$version" ] && [ "$version" -ge 158 ]; then
+                    make_firefox_profile app
+                    exec "$browser" "${profile[@]}" -taskbar-tab "$FIREFOX_APP_ID" -new-window "$URL/"
+                fi
+                make_firefox_profile
             fi
             exec "$browser" "${profile[@]}" --new-window "$URL" ;;
         *) exec xdg-open "$URL" ;;

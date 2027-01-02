@@ -35,7 +35,7 @@ Options of `install.sh` (environment variables, also passed on by `get.sh`, e.g.
 |---|---|---|
 | `SERVICE` | `yes` when there's a systemd user session, else `no` | `yes`: the server runs as a systemd user service, started when you log in. `no`: no service, the shortcut starts the server when it isn't running (it then keeps running in the background) |
 | `PORT` | `8092` | The port on localhost. Changing it later means logging in again, as the browser keeps the login per address |
-| `BROWSER` | the first one found of Chromium, Chrome, Brave, Edge, Firefox | The browser the shortcut opens. Chromium-based browsers open it in an app window, Firefox in a new window |
+| `BROWSER` | the first one found of Chromium, Chrome, Brave, Edge, Firefox | The browser the shortcut opens. Chromium-based browsers open it in an app window, Firefox 158 and later too with `PROFILE=own` (older ones, and the shared profile, in a new window) |
 | `LOW_MEMORY` | `1` | Chromium-based browsers get flags that make them use a bit less memory (no spare page process, at most two, no background downloads, updates or sync); `0` leaves them out |
 | `PROFILE` | `own` | `own`: the window opens in a browser profile of its own (see below), and links open in your default browser. `shared`: in the browser's usual profile, with its extensions, and links open in that browser. Changing it means logging in again |
 | `DESKTOP_ICON` | `no` | `yes`: also a shortcut on the desktop. It can be added or removed later too, without installing again: `~/.local/share/ciphwren-desktop/install.sh --desktop-icon` (or `--no-desktop-icon`) |
@@ -113,8 +113,11 @@ every start):
   links. Opening a link from the right-click menu still opens it in the window's profile.
 
 It doesn't protect the login from programs that run as you: the profile is a directory in your
-home, like your browser's. Firefox has no app window, so it's a usual window, with tabs and an
-address bar.
+home, like your browser's. Firefox 158 and later open it in an app window too, one of its "web
+apps" (turned on in the profile's `user.js`, with the window registered in `taskbartabs/` as the
+app's menu entry, so that the desktop shows it as the app): without tabs, with a small toolbar
+(back, forward, reload, the address). Firefox is kept from adding or removing menu entries. Older
+Firefox opens a usual window, with tabs and an address bar.
 
 Changing between `own` and `shared` means logging in again: the login and the synced data are in
 the profile. When an update switches an install to `own`, the old ones stay in your browser's usual
